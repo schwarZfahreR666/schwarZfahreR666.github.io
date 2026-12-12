@@ -45,7 +45,6 @@
   padding: 12px 14px;
   background: color-mix(in srgb, var(--post-link-color) 5%, var(--board-bg-color));
   border: 1px solid color-mix(in srgb, var(--line-color) 50%, transparent);
-  border-left: 2px solid color-mix(in srgb, var(--post-link-color) 35%, transparent);
   border-radius: 6px;
   color: var(--post-text-color);
   font-size: 14px;
@@ -118,8 +117,7 @@
 /* ---- 看点：左侧细线，与正文区分但不抢戏 ---- */
 .markdown-body p.kan {
   margin: 14px 0 6px;
-  padding-left: 10px;
-  border-left: 2px solid color-mix(in srgb, var(--post-link-color) 20%, transparent);
+  padding-left: 0;
   font-size: 14.5px;
   line-height: 1.8;
   color: var(--sec-text-color);
