@@ -84,10 +84,10 @@
 
 /* ---- 条目标题：2px 低饱和左条 ---- */
 .markdown-body h2 {
-  margin-top: 44px;
-  margin-bottom: 10px;
-  padding-left: 10px;
-  border-left: 2px solid color-mix(in srgb, var(--post-link-color) 28%, transparent);
+  margin-top: 46px;
+  margin-bottom: 12px;
+  padding-left: 0;
+  border-left: none;
   font-size: 1.18em;
   line-height: 1.55;
   color: var(--post-heading-color);
