@@ -48,8 +48,8 @@
   border-left: 2px solid color-mix(in srgb, var(--post-link-color) 35%, transparent);
   border-radius: 6px;
   color: var(--post-text-color);
-  font-size: 14.5px;
-  line-height: 1.8;
+  font-size: 14px;
+  line-height: 1.75;
 }
 
 .markdown-body blockquote p {
@@ -84,7 +84,7 @@
 
 /* ---- 条目标题：2px 低饱和左条 ---- */
 .markdown-body h2 {
-  margin-top: 38px;
+  margin-top: 44px;
   margin-bottom: 10px;
   padding-left: 10px;
   border-left: 2px solid color-mix(in srgb, var(--post-link-color) 28%, transparent);
@@ -145,7 +145,7 @@
 
 /* ---- 正文 ---- */
 .markdown-body p {
-  margin: 12px 0;
+  margin: 16px 0;
 }
 
 /* 加粗只做轻微强调，不再压成纯黑 */
@@ -196,11 +196,11 @@
   text-decoration-color: color-mix(in srgb, var(--post-link-color) 45%, transparent);
 }
 
-/* ---- 分隔线 ---- */
+/* ---- 分隔线：条目之间的分界，稍微显一点 ---- */
 .markdown-body hr {
-  margin: 30px 0;
+  margin: 34px 0;
   border: none;
-  border-top: 1px solid color-mix(in srgb, var(--line-color) 45%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--line-color) 70%, transparent);
 }
 
 /* ---- 代码 ---- */
