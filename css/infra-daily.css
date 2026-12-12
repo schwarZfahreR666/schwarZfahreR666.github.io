@@ -213,3 +213,17 @@
   padding: 0;
   background: transparent;
 }
+
+/* 主题自带的「本文最后更新于」提示条也带蓝色左边线，一并去掉 */
+.post-content .note,
+.post-content .note-info {
+  border-left: none;
+  border-radius: 6px;
+}
+
+/* 主题自带的「本文最后更新于」提示条也带蓝色左边线，一并去掉 */
+.post-content .note,
+.post-content .note-info {
+  border-left: none;
+  border-radius: 6px;
+}
