@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  Qwen4-Max 用 GDN+QSA 混合注意力 + 4 分支门控残差，2.4T 规模全程 loss 无尖峰。 Together AI 删掉了自研 megakernel，证明默认 Inductor + CUDA Graphs 能拿 98% 性能，agent 编排再超 1.7×。 EchoMoE 只传残差增量，把 MoE 专家并行通信砍掉 58%——通信优化从&quot;改拓扑&amp;quot">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-11-22T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T13:43:00.763Z">
+<meta property="article:modified_time" content="2026-12-12T15:09:15.147Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -337,52 +337,52 @@
 <p>Qwen 官方 Blog · 11/16
 原文：<a target="_blank" rel="noopener" href="https://qwen.ai/blog?id=qwen4-max">https://qwen.ai/blog?id=qwen4-max</a></p>
 <p>总参数 2.4T，每 token 激活 71B（比 Qwen3.8-Max 少 25%），另挂 328B 的 N-gram Embedding 参数。核心改动三处：① <strong>GDN + QSA 混合注意力</strong>——每 4 层中 3 层用 Gated DeltaNet 把历史压缩成固定大小状态、1 层用 Qwen Sparse Attention，靠轻量 Indexer 以 block 粒度选上下文，把长序列的注意力计算和索引开销一起降下来；② <strong>Gated Residual</strong>——把残差流拆成 4 条并行分支，用动态读写门控做跨层信息传递；③ <strong>N-gram Embedding</strong>——第二层用上下文查表补容量，几乎不增加算力。2.4T 规模全程 loss 无尖峰，官方归因于架构与训练优化而非规模本身。Base 模型在知识、代码、QA、STEM 四域 BPB 全部优于上代 5–13%。</p>
-<p><strong>看点</strong>：2.4T 训得稳，靠的是改残差和注意力路径，不是堆深度。</p>
+<p class="kan"><strong>看点</strong>：2.4T 训得稳，靠的是改残差和注意力路径，不是堆深度。</p>
 <h2 id="02｜Beam-技术报告：501B-MoE、1M-上下文、10-5K-GB300-异步-RL-｜模型结构-训练系统">02｜Beam 技术报告：501B MoE、1M 上下文、10.5K GB300 异步 RL ｜模型结构 + 训练系统</h2>
 <p>arXiv 2611.26358 · 11/21
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.26358">https://arxiv.org/abs/2611.26358</a></p>
 <p>501.3B 总参数、23.4B 激活、23.8T 预训练 token。架构上用 SandwichNorm 加自研 <strong>DSRes（Depth-Scaled Residual）</strong> 抑制激活爆炸，256 专家配 <strong>无辅助损失的负载均衡 + cosine 衰减</strong>，local-global 交错注意力压 KV cache。1M 上下文靠两阶段 midtraining（850B + 100B token）拼出来。后训练是重点：<strong>10.5K 张 GB300 上完全异步 RL，4 周产出 1 亿+ rollout</strong>，作者称是公开实验室里规模最大的一次；再用多教师 on-policy 蒸馏（MOPD）把 Agentic 与 Alignment 两个专家合成一个学生。NVFP4 量化保留约 99% BF16 性能，配 1.93B 的 DFlash 2 投机解码 drafter。</p>
-<p><strong>看点</strong>：RL 算力继续堆仍有收益、没见平台期——这条比架构更值得记。</p>
+<p class="kan"><strong>看点</strong>：RL 算力继续堆仍有收益、没见平台期——这条比架构更值得记。</p>
 <h2 id="03｜PyTorch-2-15：重写的-NCCL-后端转正-flight-recorder，2-16-定档-12-17-｜训练框架-集合通信">03｜PyTorch 2.15：重写的 NCCL 后端转正 + flight recorder，2.16 定档 12/17 ｜训练框架 + 集合通信</h2>
 <p>PyTorch 官方 Release / dev-discuss · 10/28 发布，本周确认无 2.15.1
 原文：<a target="_blank" rel="noopener" href="https://github.com/pytorch/pytorch/releases/tag/v2.15.0">https://github.com/pytorch/pytorch/releases/tag/v2.15.0</a></p>
 <p>2.14 里以 <code>nccl2</code> 名义可选的重写后端（源自 torchcomms），在 2.15 成为所有 nccl process group 的默认。核心约束是<strong>一个 process group 初始化时恰好对应一个 communicator</strong>，从源头消掉一类跨 PG 的 communicator 状态泄漏挂死；旧后端留了 <code>TORCH_DIST_USE_NCCL2=0</code> 回滚口，<strong>2.16 计划删除</strong>。第二个改动更实用：<strong>flight recorder</strong> 在任意 collective 卡住时把 post-mortem 落盘，watchdog 向 debug server 发健康状态，单 rank 超时会触发所有 rank 同时 dump，能直接看出谁卡在 AllReduce、其他 rank 跑到哪。FSDP2 拿到分片/非分片 grad dtype 分离（MoE router gate 可留 fp32）和整段 grad-accum 单 CUDA graph 捕获。破坏性变更：不再支持 Python 3.10、macOS 14，分布式 checkpoint 不向下兼容。</p>
-<p><strong>看点</strong>：升级前必须确认 2.16 删除 legacy NCCL 的时间点，这是今年最硬的一次破坏性变更。</p>
+<p class="kan"><strong>看点</strong>：升级前必须确认 2.16 删除 legacy NCCL 的时间点，这是今年最硬的一次破坏性变更。</p>
 <h2 id="04｜Together-AI：去年造-megakernel，今年把它们删了-｜编译与算子">04｜Together AI：去年造 megakernel，今年把它们删了 ｜编译与算子</h2>
 <p>Together AI Blog · 本周
 原文：<a target="_blank" rel="noopener" href="https://together.ai/blog/road-to-together-compiler">https://together.ai/blog/road-to-together-compiler</a></p>
 <p>结论反直觉：<strong>只靠默认 Inductor kernel 叠加 CUDA Graphs + PDL，就拿到 megakernel 98% 的性能，一行 kernel 没写</strong>；再用&quot;multi-kernel + agent 循环&quot;反而超过老 megakernel 最多 1.7×，Llama 1B 在 H100 上跑过 1100 TPS。新系统 Together Compiler 在 B200 上 2118 vs 1649 tok/s（+28%）。文章把 Inductor 的问题说得很难听：目前有 <strong>607 个调优 flag（去年新增 198 个）</strong>，且效果不可叠加——<code>aggressive_fusion</code> 单开 -6 TPS、配上另外三个 +3 TPS；<code>freezing</code> 在大 batch 提升 10–26%，但 batch=1 时因为 FP32 权重没被换回低精度而<strong>掉 49%</strong>；benchmark harness 每次清 L2，导致孤立测量比真实前向慢 39–58%，而 <code>torch.embedding</code> 用全零 token id 测又快了 2.1×。</p>
-<p><strong>看点</strong>：这是对&quot;编译器启发式 + 单核 benchmark&quot;范式的系统性否定，做推理优化的人应该改看真实前向的端到端数字。</p>
+<p class="kan"><strong>看点</strong>：这是对&quot;编译器启发式 + 单核 benchmark&quot;范式的系统性否定，做推理优化的人应该改看真实前向的端到端数字。</p>
 <h2 id="05｜EchoMoE：只传残差的增量，把专家并行通信砍掉-58-｜集合通信-模型结构">05｜EchoMoE：只传残差的增量，把专家并行通信砍掉 58% ｜集合通信 + 模型结构</h2>
 <p>arXiv 2611.22215（Mila/ServiceNow）· 11/17
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.22215">https://arxiv.org/abs/2611.22215</a></p>
 <p>MoE 每层两次同步 collective（dispatch/combine）在算力增速超过互联带宽后已成主要瓶颈。EchoMoE 利用&quot;Transformer block 对残差流是增量更新&quot;这一性质：拿较早层的 hidden state 当参考，<strong>只传它与当前状态的压缩差值</strong>，参考态周期性刷新。跨节点通信量 <strong>-58%</strong>，吞吐 <strong>+22.6%</strong>，18 个 benchmark 平均性能损失在 3.8pp 内；在带宽受限的以太网上最高 <strong>2.38×</strong> 吞吐提升，且允许对传输表示做量化而无明显掉点。迁移成本极低：改造现有 MoE 约需预训练 <strong>1/8500</strong> 的 token 量，已提供 vLLM 集成。</p>
-<p><strong>看点</strong>：把通信优化从&quot;改算法/改拓扑&quot;挪到&quot;改传什么&quot;，是这轮 EP 优化里思路最新的一条。</p>
+<p class="kan"><strong>看点</strong>：把通信优化从&quot;改算法/改拓扑&quot;挪到&quot;改传什么&quot;，是这轮 EP 优化里思路最新的一条。</p>
 <h2 id="06｜vLLM-0-34：KV-cache-按真实剩余显存定容，Model-Runner-V1-移除-｜推理框架">06｜vLLM 0.34：KV cache 按真实剩余显存定容，Model Runner V1 移除 ｜推理框架</h2>
 <p>vLLM GitHub Release · 11/16
 原文：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/releases/tag/v0.34.0">https://github.com/vllm-project/vllm/releases/tag/v0.34.0</a></p>
 <p>1061 commits / 412 贡献者。最实质的改动是 <strong>KV cache 改为按 warmup 后实际空闲显存计算</strong>，<code>gpu_memory_utilization</code> 默认拉到 1.0，同时<strong>默认 block size 从 16 改成 64</strong>，两步叠加显著抬高并发下的可用缓存容量。Model Runner V1 删除、V2 成为唯一 GPU runner；Step5 NVFP4 MoE 在 4×GB200 上 decode 最高 <strong>1.95×</strong>；Qwen3.5 系 GDN prefill 1.16–1.50×、decode 延迟降 3.0–8.8%。ROCm 7.2 镜像被弃用换 ROCm 10.0，要求 huggingface_hub ≥ 2.0。</p>
-<p><strong>看点</strong>：三个默认值同时变（显存比例、block size、runner），生产环境升级必须先读 breaking notes，容量规划会整体平移。</p>
+<p class="kan"><strong>看点</strong>：三个默认值同时变（显存比例、block size、runner），生产环境升级必须先读 breaking notes，容量规划会整体平移。</p>
 <h2 id="07｜SGLang-接入-Humming：JIT-编译的低比特-MoE-kernel-库-｜算子-kernel">07｜SGLang 接入 Humming：JIT 编译的低比特 MoE kernel 库 ｜算子 kernel</h2>
 <p>LMSYS Blog · 11/18
 原文：<a target="_blank" rel="noopener" href="https://www.lmsys.org/blog/2026-11-18-humming-sglang">https://www.lmsys.org/blog/2026-11-18-humming-sglang</a></p>
 <p>Humming 是 JIT 编译的量化 dense/MoE kernel 库，直接替换 decode 与 prefill 路径。DeepSeek-V4.1-Flash、8×H20-3e 实测：<strong>FP8 激活相对 A16 把 decode 吞吐抬 16.79%–34.41%</strong>；长上下文下 A16 prefill 比 Marlin 快 1.07–1.23×；GSM8K 从 97.12%（Marlin）微降到 96.82%。作者也承认高并发下相对 FlashInfer 的增益已经边际化。</p>
-<p><strong>看点</strong>：低比特 MoE kernel 的收益窗口正从&quot;有没有&quot;转向&quot;在哪个 batch/上下文区间&quot;，选型要按负载切。</p>
+<p class="kan"><strong>看点</strong>：低比特 MoE kernel 的收益窗口正从&quot;有没有&quot;转向&quot;在哪个 batch/上下文区间&quot;，选型要按负载切。</p>
 <h2 id="08｜Warpline：给-kernel-优化-agent-装上-能看见时间花在哪-的二进制级-tracer-｜算子-kernel">08｜Warpline：给 kernel 优化 agent 装上&quot;能看见时间花在哪&quot;的二进制级 tracer ｜算子 kernel</h2>
 <p>arXiv 2611.04331（NVIDIA）· 11/17
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.04331">https://arxiv.org/abs/2611.04331</a></p>
 <p>LLM agent 已经在写/调 GPU kernel，但硬件 profiler 只告诉你各单元多忙，不告诉你每个 warp 的时间去哪了；现有 intra-kernel tracer 要靠手插 probe 并重新编译，一编译就改变了被测对象。Warpline 改为<strong>直接分析二进制、把 probe 插进 binary 里，不重编译</strong>，再把 trace 与硬件 profiling 对齐到同一时间线；只依赖 binary，所以 kernel 每次改动（源码/IR/PTX 任一层面）都能自动重新取证，闭环无需人工。B200 上 35 个 kernel（Triton / CuTe DSL / CUDA C++）：<strong>中位开销 1.2%、99.9% 已执行指令保持不变</strong>，而现有 tracer 开销 1.6–13.2%、指令保持率仅 4.6–32.7%。10 个 SOL-ExecBench 题目上，用 Warpline 的 agent 几何平均加速 <strong>7.69×</strong>，对比裸 agent 6.94×、NVIDIA KDA 6.13×，且请求数更少。</p>
-<p><strong>看点</strong>：kernel 自动优化的瓶颈已从&quot;会不会写&quot;变成&quot;能不能测量&quot;，这类可观测性工具会变成标配。</p>
+<p class="kan"><strong>看点</strong>：kernel 自动优化的瓶颈已从&quot;会不会写&quot;变成&quot;能不能测量&quot;，这类可观测性工具会变成标配。</p>
 <h2 id="09｜DeepEP-V2-5：buffer-拆分-冗余专家预取，昇腾-950-上同-API-同性能-｜集合通信">09｜DeepEP V2.5：buffer 拆分 + 冗余专家预取，昇腾 950 上同 API 同性能 ｜集合通信</h2>
 <p>deepseek-ai/DeepEP · 仓库 11/16 更新
 原文：<a target="_blank" rel="noopener" href="https://github.com/deepseek-ai/DeepEP">https://github.com/deepseek-ai/DeepEP</a></p>
 <p>V2.5 把原来的 ElasticBuffer 拆成 EPBuffer / EngramBuffer / PPBuffer / BucketBuffer 四类共用生命周期，新增 BufferAllocator 在构造前规划对称张量分配；BucketBuffer 提供批量 all-gather / reduce-scatter / all-reduce，可直接作用于普通 PyTorch tensor。对冗余专家（MoonEP、UltraEP 那套思路）加了 <code>lb_prefetch_weights</code> / <code>lb_reduce_grads</code>：计算前经 NVLink 预取专家权重和量化 scale，反向时把冗余专家的 FP32 梯度累加回原专家。V1 API 与 NVSHMEM 后端彻底移除，NVSHMEM 不再是依赖。<strong>昇腾版同 API、在 Ascend 950 上宣称满性能</strong>；据媒体披露的实测，昇腾互联上 Dispatch 375 GB/s、Combine 347 GB/s，接近硬件上限，且 DeepEP/DeepGEMM/TileKernels/FlashMLA/DeepSelect 已一并开源进 CANN 社区。</p>
-<p><strong>看点</strong>：MoE 通信层正在收敛成&quot;一套 API 多后端&quot;，这是非 NVIDIA 平台迁移成本真正下降的信号。</p>
+<p class="kan"><strong>看点</strong>：MoE 通信层正在收敛成&quot;一套 API 多后端&quot;，这是非 NVIDIA 平台迁移成本真正下降的信号。</p>
 <h2 id="10｜K2-Horizon：把-MoE-用到注意力的-V-投影上（MoVA）-｜模型结构">10｜K2-Horizon：把 MoE 用到注意力的 V 投影上（MoVA） ｜模型结构</h2>
 <p>arXiv 2611.21003 · 11/16
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.21003">https://arxiv.org/abs/2611.21003</a></p>
 <p>六个全开放模型（0.9B dense → 375B-A23B MoE），按 LLM360 定义放出全训练历史、中间 checkpoint、预训练数据、日志，以及生产级 <strong>xLLM</strong> 训练框架和 RL360 强化学习栈。架构上有两个新东西：<strong>Mixture-of-Value Attention</strong> 把 MoE 施加到 attention 的 value 投影上，配 <strong>softplus 注意力门控</strong>（作者称比 sigmoid 更有理论依据）；36B-A4B 用上这两项后，在同数据下<strong>接近 32B dense 模型，而激活参数只有 1/7</strong>。另有 <strong>Uno</strong>——无损 diffusion adapter，不需要单独 draft model 就把 decode 提速最高 <strong>2.2×</strong>。四个模型共享同一份 22T token 语料与配方，可做规模/稀疏度的受控对比；管线产出约 10T 合成 token。</p>
-<p><strong>看点</strong>：稀疏化的战场从 FFN 扩到 attention 的 V 投影，且&quot;可复现的开放程度&quot;本身成了竞争力。</p>
+<p class="kan"><strong>看点</strong>：稀疏化的战场从 FFN 扩到 attention 的 V 投影，且&quot;可复现的开放程度&quot;本身成了竞争力。</p>
 <hr>
 <p><strong>今日一句话</strong>：架构侧在往&quot;稀疏化 + 残差/状态压缩&quot;走（Qwen4 的 GDN+QSA、Beam 的 DSRes、K2 的 MoVA），系统侧则在否定&quot;手写超级 kernel + 编译器启发式&quot;这两条老路——Together 的结论是 agent 驱动的多 kernel 编排更划算，Warpline 则说明这一切的前提是先有能测准的工具。</p>
 

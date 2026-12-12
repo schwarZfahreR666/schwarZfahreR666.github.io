@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  Sber 开源 GigaChat 4（708B-A41B，3:1 Gated DeltaNet + MLA&#x2F;DSA，1M 上下文，MIT），Terminal-Bench 2.0 从 30.30% 跳到 71.26%。 LoopTitan 用对齐对照实验证明：循环复用参数本身几乎不带来收益，收益来自网络形状、残差缩放与 Muon——这直接质疑了本周 GLM-5.4 &#x2F; Inkling 2">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-11-26T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T13:43:00.778Z">
+<meta property="article:modified_time" content="2026-12-12T15:09:15.161Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -334,64 +334,64 @@
 <p>本期十件事的共同动作是&quot;重新划定一个可调度单元的边界&quot;——流水线切片、激活的 row group、光路重配置的轮次、EP 的 rank 定价、相邻 loop 之间传什么；而真正被反复追问的稀缺品不是算力，是确定性（bit-exact kernel、逐位一致的 RL、可复现的预测）。</p>
 <span id="more"></span>
 <h2 id="1-GigaChat-4-开源：708B-A41B，3-1-线性注意力-稀疏-MLA，把-双模式-塞进一个-checkpoint">1. GigaChat 4 开源：708B-A41B，3:1 线性注意力 + 稀疏 MLA，把&quot;双模式&quot;塞进一个 checkpoint</h2>
-<p><strong>来源</strong>：Sber AI-Sage / 官方模型卡 · 2026-11-26
+<p><strong>来源</strong>：Sber AI-Sage / 官方模型卡 · 2026-11-26 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://www.unite.ai/gigachat-4-debuts-with-1m-token-context-and-two-model-sizes">https://www.unite.ai/gigachat-4-debuts-with-1m-token-context-and-two-model-sizes</a></p>
 <p>旗舰版 708B 总参、41B 激活、64 层、256 个 routed expert（每 token 选 8 个）+ 1 个 shared expert；小号 37B-A4B 为 32 层、192 个 routed expert。注意力采用 <strong>3:1 混合</strong>：Gated DeltaNet 层维护固定大小的循环状态，MLA 层叠加 DeepSeek Sparse Attention，每个 query 最多选取 2048 个历史位置，从而把上下文撑到约 1M。与前代最大的结构差异是 instant / reasoning 两种模式合并进<strong>同一个 checkpoint</strong>、按请求切换（3.5 是两个独立权重），投机解码由循环式 MTP drafter 或新的 DFlash2 扩散 drafter 提供。训练侧用了 Muon、渐进式残差 warm-up、μP 超参迁移（37B 由小模型按宽度/深度缩放律搬过来），后训练走多教师 on-policy 蒸馏（MOPD）合并数学/代码/工具/多轮 agent 的专家能力。自报成绩：Terminal-Bench 2.0 在 reasoning 模式 71.26%、instant 模式 60.47%（3.5 分别为 30.30%、12.94%），SWE-bench Verified 80.89%，37B 版 LiveCodeBench v6 85.00%。技术报告自己也承认局限：短上下文或小 decode batch 下，DSA 的 indexer 与选择开销可能<strong>超过</strong>注意力本身省下的时间。许可分裂：708B 指令版 MIT，37B 为个人非商用；官方 FP8 部署示例是 2 节点 × 8×H100 80GB。</p>
-<p><strong>看点</strong>：线性注意力 + 稀疏注意力的 3:1 骨架已经成为 2026 下半年开源旗舰的&quot;标准件&quot;（Ling、ERNIE、GigaChat 同一配方），差异化正从&quot;用什么注意力&quot;转移到索引器开销与 drafter 质量这类二阶问题上。</p>
+<p class="kan"><strong>看点</strong>：线性注意力 + 稀疏注意力的 3:1 骨架已经成为 2026 下半年开源旗舰的&quot;标准件&quot;（Ling、ERNIE、GigaChat 同一配方），差异化正从&quot;用什么注意力&quot;转移到索引器开销与 drafter 质量这类二阶问题上。</p>
 <hr>
 <h2 id="2-vLLM-新加坡-meetup-技术汇总：PP-重做、agent-写-kernel、Rubin-的-NUMA-化">2. vLLM 新加坡 meetup 技术汇总：PP 重做、agent 写 kernel、Rubin 的 NUMA 化</h2>
-<p><strong>来源</strong>：PyTorch Blog / vLLM Team · 2026-11-25
+<p><strong>来源</strong>：PyTorch Blog / vLLM Team · 2026-11-25 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://pytorch.org/blog/vllm-singapore-meetup-faster-prefill-agent-written-kernels-and-the-road-to-vera-rubin/">https://pytorch.org/blog/vllm-singapore-meetup-faster-prefill-agent-written-kernels-and-the-road-to-vera-rubin/</a></p>
 <p>一篇文章装下五个可复用的工程结论。<strong>流水线并行</strong>：agentic 单轮约 100K 输入 token（约 95% 命中缓存），5K 新 token 要在 3s 内出首字，意味着每 token 预算比 decode 紧约 33 倍；在 2×GB300 上跑 MiniMax-M3.1-Flash，PP2 的最大吞吐达 TEP2+SP 的 1.37×，因为 PP 消掉了大部分与计算抢资源的 collective。落地要点：按实测时间而非层数切 stage、限制 step size 以压缩 fill/drain、把激活传输搬到 copy engine（饱和区 p50 TTFT 降 13–20%，NVLink 上已默认开启）；新的 PP-aware scheduler 按队列长度定 micro-batch，在 0.5s 以上的 TTFT 目标区间无需调参即超过 TEP2+SP。<strong>SM12x（RTX PRO / DGX Spark）</strong>：FlashInfer 的 SM12x 专用 kernel 覆盖从 1 月的 0/17 涨到 10 月的 14/17，月 PR 数 6→121（AI coding agent 参与）；一行 dispatch 修复 +17.7%，NVFP4 linear 改走 W4A4 +23.8%；因无 NVLink，TP2×PP2 比 TP4 的 prefill 吞吐高 1.37×；8×RTX PRO 5000 上 32K prefill 939ms，MoE decode 读权重达实测 DRAM 峰值的 98–99%。<strong>逐位一致 kernel 与异步 RL</strong>：浮点加法不满足结合律，rollout kernel 与 trainer kernel 对同一求和的分组不同就会漂移——DeepSeek V4 上标准 kernel 的 KL 在约 100 步内上升、训练崩溃，换 exact kernel 后 KL 恒为 0；用 agent loop 先让每层逐位对齐、再换更快的 kernel 并复检 diff=0，把 exact kernel 的成本压到 rollout 速度的约 10%；因此异步 RL 不再需要 clip/gate/丢样本，REINFORCE Zero 拿到 48.80% vs 同步 48.91%，每次更新 49.4s→20.6s（2.40×）。<strong>Vera Rubin</strong>：vLLM day-0 可跑（Blackwell kernel 无需改动），但要峰值性能需双 K MMA 等 Rubin 专用 kernel；核心认知是 Rubin 像一颗 NUMA GPU——两个 die 各是一个 locality domain、各有 SM/L2/HBM4，默认约一半 kernel 访存跨 L2 fabric。实测 decode 侧把 MoE expert 本地化收益最大，访存受限 kernel 提升 8–29%，TMA load 从 13.4 涨到 18.7 TB/s（HBM 峰值 19.2 TB/s）；InferenceX 上 MiniMax M3.1-Flash 在 NVL72 上达到 GB300 的 4.3~6.5× tokens/$（同等交互性）。</p>
-<p><strong>看点</strong>：三条&quot;agent 写 kernel&quot;的证据同时出现（SM12x kernel 覆盖、bit-exact kernel、PP 调度器），工程范式正在从&quot;人调 kernel&quot;变成&quot;人写校验器&quot;。</p>
+<p class="kan"><strong>看点</strong>：三条&quot;agent 写 kernel&quot;的证据同时出现（SM12x kernel 覆盖、bit-exact kernel、PP 调度器），工程范式正在从&quot;人调 kernel&quot;变成&quot;人写校验器&quot;。</p>
 <hr>
 <h2 id="3-PipeAxes：把流水线的计算粒度与通信粒度拆开，p95-TTFT-从-129-8s-降到-512ms">3. PipeAxes：把流水线的计算粒度与通信粒度拆开，p95 TTFT 从 129.8s 降到 512ms</h2>
-<p><strong>来源</strong>：arXiv 2611.34615（华中科大等）· 2026-11-25
+<p><strong>来源</strong>：arXiv 2611.34615（华中科大等）· 2026-11-25 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.34615">https://arxiv.org/abs/2611.34615</a></p>
 <p>现有 chunked prefill 的问题在于 chunk size 身兼二职：它同时决定 GPU 的 batch width 和 stage 间激活传输量。chunk 小则权重反复重载，chunk 大则 GPU 与链路被占满、交互请求被推迟。PipeAxes 的做法是<strong>宽 prefill batch 但一次只跑几层</strong>（slice），把 decode 插进切片之间；激活经一个 fused Triton Hadamard-INT4 codec 压缩，按<strong>独立大小的 row group</strong>走并行 TCP socket 传输；调度器用延迟余量同时选 batch width、slice depth 与 row group size。评测覆盖 A800、RTX 4090、RTX 3090（都是 PCIe 机器）共 97 次 replay、5016 个请求；在 10 倍带宽摆幅下 74 个请求全部满足延迟目标。四阶段 MoE 流水线中，满足延迟目标的请求速率是校准后 Revisit-PP 的 <strong>23.3×</strong>、Fixed-4096 + Express 的 4.44×；混合 64K 负载下短请求 p95 TTFT 从原生 vLLM 的 129.8s 降到 <strong>512ms</strong>。INT4 传输的精度代价很小：MMLU +0.06pp，GSM8K −0.46pp。</p>
-<p><strong>看点</strong>：把 PP 从&quot;固定 chunk 的工程约束&quot;重构为&quot;三维可调的调度问题&quot;，并且证明了在 PCIe/异构这种最不利的链路上，通信压缩能把 PP 从不可用变成首选。</p>
+<p class="kan"><strong>看点</strong>：把 PP 从&quot;固定 chunk 的工程约束&quot;重构为&quot;三维可调的调度问题&quot;，并且证明了在 PCIe/异构这种最不利的链路上，通信压缩能把 PP 从不可用变成首选。</p>
 <hr>
 <h2 id="4-LoopTitan：循环复用参数本身几乎什么都没买到">4. LoopTitan：循环复用参数本身几乎什么都没买到</h2>
-<p><strong>来源</strong>：arXiv 2611.34821（Texas A&amp;M、新加坡管理大学等）· 2026-11-25
+<p><strong>来源</strong>：arXiv 2611.34821（Texas A&amp;M、新加坡管理大学等）· 2026-11-25 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.34821">https://arxiv.org/abs/2611.34821</a> <a target="_blank" rel="noopener" href="https://github.com/datamllab/LoopTitan">https://github.com/datamllab/LoopTitan</a></p>
 <p>这是本周最值得读的一篇&quot;泼冷水&quot;。近期的 looped MoE 研究报告在同参数/FLOPs/KV 预算下大幅超越标准 MoE，但作者指出这些收益把&quot;参数复用&quot;和&quot;网络形状、残差缩放&quot;混在了一起。用非复用的对齐对照重做 SOTA looped recipe（把 revisit 放在最后拆）后发现：<strong>非复用对照保留了全部收益</strong>——大头来自 network shape，其余来自 residual scale；并进一步证明 residual scale 等价于对复用层施加更低的学习率，这在 AdamW 层步长不均时有用，而 Muon 下各层步长几乎相等，收益直接消失。超预算实验同样反直觉：固定参数下多一次访问胜过把专家数翻倍，但不用复用、只把标准 MoE 做深，在等参数等算力、Muon 优化下就能拿到该收益的 90.2%。据此提出 LoopTitan-Base：不复用、不用 residual scale，在 Muon 下匹配最强 looped recipe。开源 17 个预训练模型，实验记录以 GitHub issues 公开，预测<strong>预先注册</strong>。</p>
-<p><strong>看点</strong>：GLM-5.4 与 Inkling 2 Mini 都在讲 loop，这篇是唯一把&quot;loop 到底买到什么&quot;拆到最小对照的工作；对训练配方的影响可能比任何一个新模型都大。</p>
+<p class="kan"><strong>看点</strong>：GLM-5.4 与 Inkling 2 Mini 都在讲 loop，这篇是唯一把&quot;loop 到底买到什么&quot;拆到最小对照的工作；对训练配方的影响可能比任何一个新模型都大。</p>
 <hr>
 <h2 id="5-FlashInfer-v0-7-6：把-Rubin-的双-die-变成算子库里的一个参数">5. FlashInfer v0.7.6：把 Rubin 的双 die 变成算子库里的一个参数</h2>
-<p><strong>来源</strong>：GitHub Release · 2026-11-25
+<p><strong>来源</strong>：GitHub Release · 2026-11-25 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/releases/tag/v0.7.6">https://github.com/flashinfer-ai/flashinfer/releases/tag/v0.7.6</a></p>
 <p>三条主线。<strong>Rubin 的 NVFP4/MXFP8 MoE</strong>：新增 <code>MoEEpLayer</code> 下的 NVFP4 MegaMoE（<code>sm107_nvfp4_nvfp4_bf16_cake</code>），CuTe DSL fused MoE 在 SM107 上接受 <code>quant_mode=&quot;mxfp8&quot;</code>（含 ClampedRelu2）；关键是双 die 布局——<code>split_fp4_moe_weights_by_locality_domain</code> 与 MXFP8 的 <code>localized_options=&#123;&quot;fc2_split&quot;: &quot;k&quot;&#125;</code> 把每个专家切到两个 die 上，使每个 die 只读自己 HBM 里的权重；FP8 grouped GEMM（<code>localize_weights</code>）与 GDN decode state（<code>localize_gdn_decode_state</code>）有同款 opt-in。<strong>batch-invariant 扩面</strong>：<code>recurrent_kda</code> 与 <code>chunk_gated_delta_rule</code> 在 prefill、chunked prefill、decode 下对同一 token 返回同一位；采样器 top-k/top-p/min-p 按 per-row <code>seed</code>+<code>offset</code> 在 batch 任意位置复现同一 token；MegaMoE 的 batch-invariant 覆盖 BF16、NVFP4、MXFP4、MXFP8、W4A16、W8A16，全部跑在 SM100/103/107 上。<strong>Blackwell 与边缘</strong>：Blackwell 新增 DeepSeek-V4 sparse MLA 与基于 NVFP4 KV 的 token-sparse attention，H100/Blackwell 长上下文 paged prefill 默认变快；RTX PRO 6000 与 Jetson Thor 拿到 sparse MLA、EP MoE、Gated DeltaNet kernel。</p>
-<p><strong>看点</strong>：<code>locality_domain</code> 从一篇博客里的性能观察，四天内变成了算子库的公开参数——Rubin 的双 die 正在把 NUMA 感知硬编码进 kernel API。</p>
+<p class="kan"><strong>看点</strong>：<code>locality_domain</code> 从一篇博客里的性能观察，四天内变成了算子库的公开参数——Rubin 的双 die 正在把 NUMA 感知硬编码进 kernel API。</p>
 <hr>
 <h2 id="6-并发-collective-的光路重配置：pairwise-AlltoAll-从-62-次降到-3-次">6. 并发 collective 的光路重配置：pairwise AlltoAll 从 62 次降到 3 次</h2>
-<p><strong>来源</strong>：arXiv 2611.34759 · 2026-11-25
+<p><strong>来源</strong>：arXiv 2611.34759 · 2026-11-25 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.34759">https://arxiv.org/abs/2611.34759</a></p>
 <p>光电路交换（OCS）能给 GPU 集群提供高带宽点对点电路，但每个光端口同时只接一个 peer，重配置会打断传输。大模型训练里这些端口被多个通信域共享，往往同时在跑同一个 collective 的多个 CCL kernel；由于每步 collective 可能到达不同的 peer，各域即使以相同顺序推进，也可能每一步都要重配置。作者提出 <strong>mega CCL kernel</strong> 做联合调度：当 collective 允许步序重排时，不同域在同一轮可以走不同的合法步，从而让连续几轮共用同一批电路。因为 kernel 之间可互换，不必逐个决定每个 kernel 的时序，而是每轮统计各 pattern 上有多少 kernel，再用二分图匹配把计数转成每个 kernel 的具体时序——即 <strong>count model</strong>；论文证明它与逐 kernel 决策的直接式给出相同的配置序列和相同最优解，但求解容易得多。在满载的 64 supernode / 64 domain 实例上，pairwise AlltoAll 的重配置从 62 次降到 3 次，HD AllReduce 从 10 次降到 2 次；用 8 个真实模型参数化的合成训练 replay，迭代时间最多降约 34%；64 GPU 用例上 count model 比直接式快 6 个数量级以上。</p>
-<p><strong>看点</strong>：集合通信的优化目标第一次从&quot;带宽/延迟&quot;平移到&quot;光路切换次数&quot;，这是 OCS 集群化之后才会浮现的新瓶颈层。</p>
+<p class="kan"><strong>看点</strong>：集合通信的优化目标第一次从&quot;带宽/延迟&quot;平移到&quot;光路切换次数&quot;，这是 OCS 集群化之后才会浮现的新瓶颈层。</p>
 <hr>
 <h2 id="7-Hopper-上的-4-bit-KV-解码：不是精度不划算，是-kernel-写错了">7. Hopper 上的 4-bit KV 解码：不是精度不划算，是 kernel 写错了</h2>
-<p><strong>来源</strong>：arXiv 2611.30027 · 2026-11-23
+<p><strong>来源</strong>：arXiv 2611.30027 · 2026-11-23 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.30027">https://arxiv.org/abs/2611.30027</a> <a target="_blank" rel="noopener" href="https://github.com/thomaszhang2661/kv4-hopper">https://github.com/thomaszhang2661/kv4-hopper</a></p>
 <p>现象很刺眼：H200 上 vLLM 的 NVFP4 KV 路径（FlashInfer 的 decode）只跑到内存带宽的 10–20%，比 FP8 最多慢 1.7×。作者用 NVBit 指令计数定位到两个根因：vLLM 4-bit 路径背后的 kernel（FlashInfer NVFP4、Triton UltraQuant）每字节要执行 Hopper 指令发射预算的 2–6 倍，并且把加载、解码、矩阵乘三段<strong>串行</strong>起来。新 kernel 用 TMA producer warp 与两个 compute warpgroup 重叠，在<strong>写入时</strong>就完成布局，使解码后的值从寄存器直接喂 tensor core，并交换矩阵操作数让小 query group 免去 padding。H200 上 batch 32–128 达到峰值带宽的 67–75%，11 个 shape 上比 XQA 与 FlashAttention-4 原生 FP8 方案中较快者快 1.12–1.49×。放进 vLLM 并配一套精度配方（K 均值移除 + 旋转、4 个 BF16 sink token、第 0 层保持 BF16）后，Llama-3.1-8B 在 batch≥8 时每步解码比 FlashInfer FP8 路径快 1.12–1.64×，batch 1 持平，可容纳 token 数 1.63×；单卡 H200 上 99% 请求达标的最高速率是 FP8 的 1.23–1.32×（Llama-3.1-8B）、1.67–2.20×（Qwen2.5-72B）；代价是 prefill 重负载下慢 7%。精度上五个 7B–32B 模型重复运行与 BF16 KV 无显著差异；另外顺带解释了 Qwen2 系 reasoning 模型在 FP8 KV 下崩溃的机理——第 0 层的 key 均值几乎就等于 key-projection 的 bias（可仅由权重算出），该层留在 BF16 即可恢复。</p>
-<p><strong>看点</strong>：&quot;4-bit KV 不划算&quot;这个流行判断被证明是 kernel 实现问题而非精度问题；同等精度下多装 1.63× token，低比特 KV 的性价比被整体翻案。</p>
+<p class="kan"><strong>看点</strong>：&quot;4-bit KV 不划算&quot;这个流行判断被证明是 kernel 实现问题而非精度问题；同等精度下多装 1.63× token，低比特 KV 的性价比被整体翻案。</p>
 <hr>
 <h2 id="8-Mixture-of-Loops-Transformer：换掉-相邻-loop-之间传什么">8. Mixture-of-Loops Transformer：换掉&quot;相邻 loop 之间传什么&quot;</h2>
-<p><strong>来源</strong>：arXiv 2611.34923（华科、字节等）· 2026-11-25
+<p><strong>来源</strong>：arXiv 2611.34923（华科、字节等）· 2026-11-25 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.34923">https://arxiv.org/abs/2611.34923</a> <a target="_blank" rel="noopener" href="https://github.com/hustvl/MoLT">https://github.com/hustvl/MoLT</a></p>
 <p>looped Transformer 用共享层跨 loop 复用来提升表达力，代价是效率；要把表达力—效率前沿往外推，得先回答一个被忽略的问题：<strong>一次 loop 到底该把什么传给下一次</strong>。MoLT 的 Mixture-of-Loops Attention 把 K/V 当作可跨深度、跨 loop 选择性复用的 memory，给出两种语义：MoLT-R 保留 residual stream、跨 loop 读 local KV，偏表达力；MoLT-KV 从 embedding 重启，只读当前 loop 的 local KV 加上前序 loop 在<strong>更早位置</strong>的 memory KV，偏效率——它消除了同位置的跨 loop 依赖，配合 loop forcing 可并行训练，并解锁超出训练 loop 范围的单遍 MoL 解码。为平衡两者引入 U 形 MoLT，把 memory 构建与预测读出分离，跳过未使用的 decoder 遍历而不改变预测。400B token 预训练中，700M 上达到 1.7× 验证交叉熵 token 效率；3B MoE 的 10 域 perplexity 改善 0.75、10 任务准确率 +2.1pp。在 Qwen3.5-0.8B-Base 上做 100B token 继续预训练，11 个域 CE 全部低于对齐基线，平均 1.4× token 效率。推理侧 MoL-Hybrid-2 在 S 尺寸（约 113M）上与无 loop 的 OLMo3 几乎持平：996.6ms vs 1000.6ms。</p>
-<p><strong>看点</strong>：与第 4 条正好互补——一个说&quot;复用本身不值钱&quot;，一个说&quot;复用要值钱必须换掉 loop 之间传的东西&quot;；两篇并读就是 2026 年 loop 架构的真实水位。</p>
+<p class="kan"><strong>看点</strong>：与第 4 条正好互补——一个说&quot;复用本身不值钱&quot;，一个说&quot;复用要值钱必须换掉 loop 之间传的东西&quot;；两篇并读就是 2026 年 loop 架构的真实水位。</p>
 <hr>
 <h2 id="9-CUTLASS-v4-9-0dev：Rubin-的低延迟取向渗进模板原语">9. CUTLASS v4.9.0dev：Rubin 的低延迟取向渗进模板原语</h2>
-<p><strong>来源</strong>：GitHub Release · 2026-11-23
+<p><strong>来源</strong>：GitHub Release · 2026-11-23 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/cutlass/releases">https://github.com/NVIDIA/cutlass/releases</a></p>
 <p>这一版的关键词是&quot;释放时序&quot;。CuTe DSL 侧：新增面向 Rubin 的低延迟 kernel 与 FP6 吞吐支持；C++ 侧支持带<strong>有效性上报</strong>（validity reporting）的 TMA load，CuTe DSL 及其扩展同步支持该语义，并加入 FP4 MMA 的 2:4 结构化稀疏；CuTeDSL 扩展支持自动 preferred/fallback cluster shape 启动，不必为两种形状复制 DSL 代码；pipeline 支持新的 Rubin tcgen05 commit 变体，用于<strong>提前释放 A operand</strong>。Primitives 层新增 TMA loads with validity reporting、FP4 2:4 稀疏、shared-memory ring buffer、early A-stage release 与 densely packed FP6 MMA。</p>
-<p><strong>看点</strong>：TMA 带有效性上报、A operand 提前释放、FP6 稠密打包三个改动指向同一件事——Rubin 上 kernel 作者要开始按&quot;数据依赖何时可见&quot;而不是&quot;搬运了多少字节&quot;来做设计。</p>
+<p class="kan"><strong>看点</strong>：TMA 带有效性上报、A operand 提前释放、FP6 稠密打包三个改动指向同一件事——Rubin 上 kernel 作者要开始按&quot;数据依赖何时可见&quot;而不是&quot;搬运了多少字节&quot;来做设计。</p>
 <hr>
 <h2 id="10-RankCast：prefill-按-token-数、decode-按活跃专家数，分别打掉最忙的-EP-rank">10. RankCast：prefill 按 token 数、decode 按活跃专家数，分别打掉最忙的 EP rank</h2>
-<p><strong>来源</strong>：arXiv 2611.33542（美团等）· 2026-11-24
+<p><strong>来源</strong>：arXiv 2611.33542（美团等）· 2026-11-24 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.33542">https://arxiv.org/abs/2611.33542</a></p>
 <p>PD 分离 + EP 已是大型 MoE 服务的标配，但每层都要等最忙的那个 EP rank。论文先做了一个关键区分：<strong>prefill 是计算受限</strong>，MoE 层延迟由最忙 rank 的 token 数决定；而 decode 在中等 batch 下是<strong>访存受限</strong>，延迟由最忙 rank 的<strong>活跃专家数</strong>决定——两者瓶颈量不同，不能用同一套均衡手段。RankCast 对每个 token 保留预测的 top-p 专家，剩余 k−p 个从 top-L 候选中挑选（L&gt;k）：prefill 阶段给每个 rank 一个&quot;价格&quot;，把柔性分配导向空闲 rank；decode 阶段直接关闭最忙 rank 上的专家，同时保持每个 token 的约束。实现在 SGLang 与 DeepEP 中，kernel 与模型执行重叠，元数据复用现有 DeepEP 通信通道、不额外开链路。在 Qwen3-235B-A22B（EP=8）与 Qwen3.5-397B-A17B（EP=16）上，最忙 rank 的超额 prefill 负载削减超过 75%，prefill 输入吞吐最多 +19%，每输出 token 解码时间最多 −10%，质量损失 &lt;1pp。</p>
-<p><strong>看点</strong>：把 EP 负载均衡从&quot;路由后重排 token&quot;改成&quot;路由时改变可选专家集合&quot;，且严格区分 prefill/decode 各自的瓶颈量——本期最工程化、最容易直接落地的一篇。</p>
+<p class="kan"><strong>看点</strong>：把 EP 负载均衡从&quot;路由后重排 token&quot;改成&quot;路由时改变可选专家集合&quot;，且严格区分 prefill/decode 各自的瓶颈量——本期最工程化、最容易直接落地的一篇。</p>
 <hr>
 <p><strong>今日一句话</strong>：当循环复用被证明&quot;不值钱&quot;、4-bit KV 被证明&quot;只是 kernel 写错&quot;，这一周真正被验证的是同一件事——性能差距的大头往往不在架构创意里，而在那些没人愿意做对照实验的地方。</p>
 

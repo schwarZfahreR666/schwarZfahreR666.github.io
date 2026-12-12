@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  torchtitan 给 DistMuon 的 CPU offload 加了双槽预取流水，H800 上 Muon 更新 5.544→3.312 s、整步 −20.4%，且 loss&#x2F;梯度&#x2F;参数逐位不变。 NVIDIA 用 DCGM 两个默认字段替代 MFU：6144 张 GB200 上跑 30 天，与作业自报 MFU 平均差 1 个百分点、174 个作业相关性 0.98。 SGLang">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-05T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T14:03:38.748Z">
+<meta property="article:modified_time" content="2026-12-12T15:09:15.189Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -334,84 +334,84 @@
 <p>本期总览：覆盖 11/29–12/05。方向配比——训练 3（PyTorch / Megatron / 训练自动化各 1）、通信 1、存储 1、集群运维 1、推理 1、kernel 1、具身 2；一手工程信源 6 条（torchtitan 与 Megatron 两个 PR、NVIDIA 官方博客、vLLM / FlashInfer / SGLang 三个引擎 PR）。arXiv 取了 4 条而非 3 条，走的是&quot;重大突破可 4&quot;的口子且全部是 cs.DC 系统论文、全部带端到端实测：HyperInfraRSI 把 MFU 从 6.41% 抬到 36.44%（5.69×）、HalfBit 把容错冗余压到全量副本的 1/209，机制与数字都到了范式级，另两条（MoE 重分片逐位一致、VLA 段级调度）补的是通信与具身两个本来会空缺的名额。算法/模型条目本期空缺——没有稿子同时满足&quot;重大&quot;三条件与规模成本硬数字，按宁缺勿滥不出。加刊未启用：PyTorch 侧仅 torchtitan #6453 一条有实测数字，Megatron 侧仅 #9201 一条，其余改动（#9957 的 GTP 重算链、#9689 的 MTP commit、TE 的确定性后端）机制清楚但原文无速度数字，按规则不进加刊。缺口：推理框架少 1 条、算子 kernel 少 1 条、通信少 1 条——vLLM / SGLang / FlashInfer 本期都有多条够格 PR，但受&quot;同一仓库单期 ≤1 条&quot;限制只能各取最强的一条。</p>
 <span id="more"></span>
 <h2 id="1-torchtitan-6453：DistMuon-的-CPU-offload-改成双槽流水，H800-整步-−20-4">1. torchtitan #6453：DistMuon 的 CPU offload 改成双槽流水，H800 整步 −20.4%</h2>
-<p><strong>来源</strong>：pytorch/torchtitan PR #6453，2026-12-05 合入（20c087a1）</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6453">https://github.com/pytorch/torchtitan/pull/6453</a></p>
-<p><strong>方向</strong>：训练框架 · PyTorch</p>
+<p class="meta-row"><strong>来源</strong>：pytorch/torchtitan PR #6453，2026-12-05 合入（20c087a1）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6453">https://github.com/pytorch/torchtitan/pull/6453</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch</p>
 <p>DistMuon 把参数与动量放在 CPU、每步搬上搬下，原来 H2D/NS 计算/D2H 是串行的。这个 PR 做了三件事：复用现有 bucket 调度器改成异步 Gloo 集合通信 + 显式等待，并在纯本地 bucket 上做提前量；用两个可复用的 pinned host 暂存槽，把 H2D、NS 计算、D2H 排成流水，下一个 bucket 的输入交换在当前 bucket 计算前就提交；NS 与 accelerator scratch 在 step 时用调用方 active stream 分配。回调全在调用线程，不起 Python executor。</p>
 <p>实测（10 步取 6–9 步、每步取最慢 rank）：H800×2 + DeepSeek-V4 Flash（19 层/8 专家/4 激活，FSDP2+EP2）Muon 更新 5.544→3.312 s，整步 14.462→11.512 s（−20.40%）；A2×8 + DeepSeek-V4 Pro（19 层/16 专家/8 激活，FSDP8+EP4+E-FSDP2）12.328→10.219 s，整步 31.334→29.172 s（−6.90%）。消融显示收益几乎全来自 bucket 内传输流水（单这一项就把 H800 的 Muon 更新压到 3.346 s），跨 bucket 的 Gloo 重叠只再贡献 0.034 s。代价：staging 让 Muon 局部峰值分配内存 H800 +256 MiB、A2 +336 MiB，pinned 暂存每 rank 至多 512/672 MiB；不做 offload 时有 6.232→6.231 s 的零回归，loss、grad norm、参数与优化器状态逐位一致。</p>
-<p><strong>看点</strong>：offload 的正确写法不是&quot;少搬&quot;，而是&quot;搬的时候同时算&quot;——但收益与 bucket 内可重叠比例强相关，A2 上只有 6.9% 就是反面样本。</p>
+<p class="kan"><strong>看点</strong>：offload 的正确写法不是&quot;少搬&quot;，而是&quot;搬的时候同时算&quot;——但收益与 bucket 内可重叠比例强相关，A2 上只有 6.9% 就是反面样本。</p>
 <hr>
 <h2 id="2-Megatron-9201：索引数据集指针构造向量化，5M-序列-3-005-s-→-0-251-s">2. Megatron #9201：索引数据集指针构造向量化，5M 序列 3.005 s → 0.251 s</h2>
-<p><strong>来源</strong>：NVIDIA/Megatron-LM PR #9201，2026-12-04 合入</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/9201">https://github.com/NVIDIA/Megatron-LM/pull/9201</a></p>
-<p><strong>方向</strong>：训练框架 · Megatron</p>
+<p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM PR #9201，2026-12-04 合入</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/9201">https://github.com/NVIDIA/Megatron-LM/pull/9201</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · Megatron</p>
 <p><code>_IndexWriter._sequence_pointers</code> 在 indexed dataset 收尾时按序列逐条 append 偏移，先攒一个 Python int 列表再转 int64 数组——每个序列都造一个 Python 对象。改成：序列长度一次性转成索引格式的 int32，偏移用 <code>numpy.cumsum</code> 直接写进预分配的 int64 数组，两个数组直接落盘；cumsum 显式用 int64，保留 NumPy 2.x 的 32 位溢出修复。</p>
 <p>Xeon 8352Y / NumPy 2.5.4 / CPU PyTorch 2.15 上，500 万条序列长度、7 次取中位：函数耗时 3.005→0.251 s（12.0×），进程峰值 RSS 465,156→346,580 KiB（−25.5%），两侧 checksum 相同、索引输出字节一致（含一个超过 32 位的偏移用例）。</p>
-<p><strong>看点</strong>：这是预训练数据准备的建索引路径，不是 step time；但它说明 Megatron 的数据管线仍有十倍级的 Python 开销可挖，且改动只需一个 cumsum。</p>
+<p class="kan"><strong>看点</strong>：这是预训练数据准备的建索引路径，不是 step time；但它说明 Megatron 的数据管线仍有十倍级的 Python 开销可挖，且改动只需一个 cumsum。</p>
 <hr>
 <h2 id="3-HyperInfraRSI：让-agent-自己改-kernel-与配置，Qwen3-5-9B-的-MFU-从-6-41-抬到-36-44">3. HyperInfraRSI：让 agent 自己改 kernel 与配置，Qwen3.5-9B 的 MFU 从 6.41% 抬到 36.44%</h2>
-<p><strong>来源</strong>：arXiv 2612.05885（HyperInfraRSI，12-03 提交，技术报告 15 页）</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.05885">https://arxiv.org/abs/2612.05885</a></p>
-<p><strong>方向</strong>：训练框架 · 自动调优</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.05885（HyperInfraRSI，12-03 提交，技术报告 15 页）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.05885">https://arxiv.org/abs/2612.05885</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · 自动调优</p>
 <p>系统由三部分组成：规划 agent 读 HyperParallel 训练框架的 trace，提出代码或配置改动；试验控制器核对数值行为、确认实际跑的是哪份实现，并在不开 profiler 的前提下计完整优化器更新耗时；每确认一次增益就成为下一次试验的基线。跨 workload 时用递归自我改进（RSI）修订试验流程与可执行检查项。</p>
 <p>数字：Qwen3.5-9B、8 die，对 gated delta-rule kernel、激活检查点、归一化连续改造，固定工作量下 MFU 6.41%→36.44%（吞吐 5.69×）。归档的 256 die 战役里，763B 的 DeepSeek V4.1 Flash 起手 3.50% MFU（带全部辅助预测锚点），每序列采 1024 锚点后首个筛出 11.11%；在匹配窗口（更新 9–30）上，另一套独立开发的配置把 MFU 22.62%→26.36%，越过战役 25% 目标，每 die 监督吞吐 +16.55%。Qwen2.5-VL-3B 上靠 host timing 抓到输入管线卡顿，修 prefetch 后固定工作量下吞吐 +8.04%；一套 8 项 bring-up 检查的判定正确率 2/8→8/8。</p>
-<p><strong>看点</strong>：真正被自动化的是&quot;怎么确认这次改动真的变快了&quot;——不开 profiler 直接计整步时间，这条约束决定了它能在生产训练里跑而非只在 benchmark 上跑。</p>
+<p class="kan"><strong>看点</strong>：真正被自动化的是&quot;怎么确认这次改动真的变快了&quot;——不开 profiler 直接计整步时间，这条约束决定了它能在生产训练里跑而非只在 benchmark 上跑。</p>
 <hr>
 <h2 id="4-NVIDIA-TFU：用两个-DCGM-字段替代-MFU，6144-卡跑-30-天只差-1-个百分点">4. NVIDIA TFU：用两个 DCGM 字段替代 MFU，6144 卡跑 30 天只差 1 个百分点</h2>
-<p><strong>来源</strong>：NVIDIA Developer Blog，2026-12-04</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/">https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/</a></p>
-<p><strong>方向</strong>：集群运维 · 训练效率度量</p>
+<p class="meta-row"><strong>来源</strong>：NVIDIA Developer Blog，2026-12-04</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/">https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/</a></p>
+<p class="meta-row"><strong>方向</strong>：集群运维 · 训练效率度量</p>
 <p>MFU 的两个输入都很脆：peak FLOP/s 随精度变、规格书还常引稀疏算力；FLOPs/token 每个架构都不同。TFU 改成 <code>mean over GPU,time [ TPA × (SM clock / 参考时钟) ]</code>，TPA 是 Tensor Core 流水线忙碌周期占比，乘时钟比是为了扣掉降频（H100 跑 1500 MHz 时 TPA 100% 也只有 82% 峰值）。好处是与精度无关——同一条流水线跑 BF16/FP8/FP4 读数一致。两个字段 DCGM Exporter 默认就采，profiling 开销近似为零，只要采样间隔 ≥30 s（DCGM 的计数器窗口上限就是 30 s）。</p>
 <p>验证：混合精度 MoE hybrid Mamba-Transformer 预训练，6144 张 GB200，跟踪约 30 天，TFU 与作业自报 MFU 平均差 1 个百分点以内，174 个作业的 per-job 均值相关性 0.98。顺带查出错：608 个生产 H100 训练作业里 82 个 FLOPs 算错。集群侧 54.8M GPU-hours 的抽样里，通用 LLM 训练平均 17.2% TFU，其他作业 5.8%–11.4%；787 个 run（合计 1.0M GPU-hours）达到 30% 以上、均值 32.3%，调得最好的 LLM 预训练能到 35–40%；低于 5% 基本意味着有可修的问题。已知偏差：padding 会让 TFU 高 1–2 个百分点，且它计入重算 FLOPs。</p>
-<p><strong>看点</strong>：这个指标最大的价值不是&quot;更高&quot;而是&quot;能一直采&quot;——MFU 只能单次调优，TFU 能挂在 6000 卡上跑一个月，把利用率变成可运营的时序数据。</p>
+<p class="kan"><strong>看点</strong>：这个指标最大的价值不是&quot;更高&quot;而是&quot;能一直采&quot;——MFU 只能单次调优，TFU 能挂在 6000 卡上跑一个月，把利用率变成可运营的时序数据。</p>
 <hr>
 <h2 id="5-vLLM-70028：block-FP8-的输入量化塞进-RMSNorm，kernel-1-25–2-55×">5. vLLM #70028：block-FP8 的输入量化塞进 RMSNorm，kernel 1.25–2.55×</h2>
-<p><strong>来源</strong>：vllm-project/vllm PR #70028，2026-12-05 合入</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/70028">https://github.com/vllm-project/vllm/pull/70028</a></p>
-<p><strong>方向</strong>：推理框架 · FP8 融合</p>
+<p class="meta-row"><strong>来源</strong>：vllm-project/vllm PR #70028，2026-12-05 合入</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/70028">https://github.com/vllm-project/vllm/pull/70028</a></p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · FP8 融合</p>
 <p>Qwen3.5/3.6 在 NVIDIA 上会把消费层 linear 的输入量化融进 <code>input_layernorm</code>（<code>gemma_add_rms_norm_quant</code>），但只覆盖静态 FP8、per-token FP8 与 NVFP4，不含 per-token-group-128。于是 block-FP8 检查点（如 Qwen3.6-35B-A3B-FP8）每个 <code>input_layernorm</code> 后面都跟一发独立的 <code>per_token_group_fp8_quant</code>。这个 PR 给 <code>gemma_add_rms_norm_quant</code> 加 group-128 epilogue：每 128 列一个 scale、列主序写成 CUTLASS kernel 读的布局，数值等价于不带 UE8M0 的 <code>per_token_group_quant_fp8</code>（在 bf16 舍入后的 norm 输出上算 <code>scale = max(amax,1e-10)/448</code>），直接产出下游 CUTLASS block-FP8 linear 要的预量化激活。TP&gt;1 时 norm 跑在 FlashInfer all-reduce kernel 里，随后补一次列主序量化。</p>
 <p>kernel 级（B300 SM103、hidden 2048、带残差加）：单行 3.28→1.84 µs（1.83×），M=4 时 4.71→1.84 µs（2.55×），M=8192 时 34.92→27.86 µs（1.25×），11 个 shape 无一变慢。端到端（Qwen3.6-35B-A3B-FP8，TP1，512/512）：并发 1 的 TPOT 2.891→2.761 ms（−4.49%），并发 4/8 各 −2.68%/−2.65%，并发 32 只 −0.33%。GSM8K 0.9583→0.9636（单次运行，两棵树自身重跑的翻题量本就 ~17 题，属噪声范围）。代价：FlashInfer 的 norm 与本 Triton norm 归约顺序不同，prefill 规模下少数 bf16 norm 值舍入不同（M=8192 时 16.8M 个里 128 个），输出不再逐位一致。</p>
-<p><strong>看点</strong>：省一次 kernel launch 在 decode 上值 2–4%，在带宽受限的 GB10 上只剩 0.2–0.4%——融合的收益完全取决于该 shape 是 launch-bound 还是带宽-bound。</p>
+<p class="kan"><strong>看点</strong>：省一次 kernel launch 在 decode 上值 2–4%，在带宽受限的 GB10 上只剩 0.2–0.4%——融合的收益完全取决于该 shape 是 launch-bound 还是带宽-bound。</p>
 <hr>
 <h2 id="6-FlashInfer-10281：SM107-的-FP8-MLA-context-把-P-留在-SMEM，最长档-−17">6. FlashInfer #10281：SM107 的 FP8 MLA context 把 P 留在 SMEM，最长档 −17%</h2>
-<p><strong>来源</strong>：flashinfer-ai/flashinfer PR #10281，2026-12-04 合入</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/10281">https://github.com/flashinfer-ai/flashinfer/pull/10281</a></p>
-<p><strong>方向</strong>：算子 kernel · MLA / FP8</p>
+<p class="meta-row"><strong>来源</strong>：flashinfer-ai/flashinfer PR #10281，2026-12-04 合入</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/10281">https://github.com/flashinfer-ai/flashinfer/pull/10281</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · MLA / FP8</p>
 <p>针对 Rubin（SM107）上的 FP8 MLA context：把 P（softmax 后的概率）留在 SMEM 不落回寄存器/全局，score 改用标量 <code>LDTM.STAT</code> 读取，省掉整块 P 的搬运与一次规约。E4M3 的 Q/K/V、BF16 输出、单请求 packed。</p>
 <p>单张 R100 上 FMHA kernel 中位：4096×12 causal 43.2→35.7 µs（−17%），2048×96 causal 63.8→53.7 µs（−16%），2048×96 dense 83.1→76.5 µs（−8%）——dense 收益小是因为 mask 全开时 softmax 归一化本来就更省。TRT-LLM 把同一改动 vendor 到 PrimTS 开发线后，其 R100 上的 Kimi K3 context 后端从 TRTLLM-Gen 延迟的 1.29×/1.11× 降到 0.98×/0.98×，即反超。数值侧 12 个 D192 用例（固定/打包 query、dense/causal、单请求到 1024×1024）全部通过 FP8 预算，max abs error ≤4.5e-3、相对 L2 ≤0.027。</p>
-<p><strong>看点</strong>：dense 只涨 8%、causal 涨 17%，差距全在&quot;mask 让多少 P 根本不用算&quot;——这代 MLA kernel 的优化空间已经从搬数据转到&quot;别算不该算的&quot;。</p>
+<p class="kan"><strong>看点</strong>：dense 只涨 8%、causal 涨 17%，差距全在&quot;mask 让多少 P 根本不用算&quot;——这代 MLA kernel 的优化空间已经从搬数据转到&quot;别算不该算的&quot;。</p>
 <hr>
 <h2 id="7-SGLang-55092：pi0-5-删掉空相机-K-V-并免掉冗余-mask，H200-端到端-1-38×">7. SGLang #55092：pi0.5 删掉空相机 K/V 并免掉冗余 mask，H200 端到端 1.38×</h2>
-<p><strong>来源</strong>：sgl-project/sglang PR #55092，2026-12-04 合入</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/55092">https://github.com/sgl-project/sglang/pull/55092</a></p>
-<p><strong>方向</strong>：具身 · VLA 服务</p>
+<p class="meta-row"><strong>来源</strong>：sgl-project/sglang PR #55092，2026-12-04 合入</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/55092">https://github.com/sgl-project/sglang/pull/55092</a></p>
+<p class="meta-row"><strong>方向</strong>：具身 · VLA 服务</p>
 <p><code>lerobot/pi05_libero_base</code> 设了 <code>empty_cameras=1</code>，服务端会多开一个 <code>empty_camera_0</code> 槽并全程 mask，等于给 prefix 白加 256 个 token。而 Action Expert 在 18 层 × 10 步去噪里重复读同一份 prefix K/V，删一次省 180 次 attention 的活。三件事：BF16 Action Expert 在融合 SDPA 支持时走 PyTorch 原生 masked GQA（否则回退到显式 K/V 头扩展）；去噪前把第三个相机整块的 128-token tile 从 request 局部 K/V 里删掉，prefix 从 819 压到 563 token，mask 与长度同步更新且在 CUDA Graph capture/replay 之前完成；压缩后再在 CPU 侧检查全 batch 是否所有剩余 token 都可见，是则传 <code>attn_mask=None</code>，让 SDPA 自己挑 kernel。</p>
 <p>H200 单卡、BF16、51 token prompt、10 步去噪、42 个 batch 取 p50：BS1 去噪 45.24→27.87 ms（1.62×），端到端 62.56→45.35 ms（1.38×）；BS8 去噪 1.39×、E2E 1.19×；BS32 E2E 1.15×。RTX PRO 6000 上 BS1 E2E 1.21×、BS8 1.08×。增量拆分：GQA+压缩 prefix 贡献 1.121×，去掉冗余 mask 再贡献 1.231×（H200 BS1）。数值上 H200 的 198,900 个 FP32 action 值在 14 组 graph 比较里与 main 逐位一致，RTX PRO 6000 最大绝对差 0.003163（BS1）。</p>
-<p><strong>看点</strong>：VLA 服务的浪费常常不在 kernel 而在&quot;模型声明了一个用不上的相机槽&quot;——一次前缀 K/V 压缩比任何算子优化都划算，但前提是压缩后 mask 语义仍能逐位对上。</p>
+<p class="kan"><strong>看点</strong>：VLA 服务的浪费常常不在 kernel 而在&quot;模型声明了一个用不上的相机槽&quot;——一次前缀 K/V 压缩比任何算子优化都划算，但前提是压缩后 mask 语义仍能逐位对上。</p>
 <hr>
 <h2 id="8-RONDO：把-VLA-去噪轨迹切成可调度段，8×910C-上时延降-73-5">8. RONDO：把 VLA 去噪轨迹切成可调度段，8×910C 上时延降 73.5%</h2>
-<p><strong>来源</strong>：arXiv 2612.00673（RONDO，12-01 提交）</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.00673">https://arxiv.org/abs/2612.00673</a></p>
-<p><strong>方向</strong>：具身 · VLA 调度</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.00673（RONDO，12-01 提交）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.00673">https://arxiv.org/abs/2612.00673</a></p>
+<p class="meta-row"><strong>方向</strong>：具身 · VLA 调度</p>
 <p>Flow-VLA 靠迭代去噪出动作，多租户下不同任务要的去噪步数不同：把整条轨迹当不可分单元会让 batch 效率崩，按步做连续批处理又会被 kernel launch 与调度开销吃掉。RONDO 把去噪轨迹切成可调度段，把&quot;可恢复执行&quot;移植到 Flow-VLA 上——状态常驻加速器、零拷贝、不回 host，段在最早完成的请求边界处终止，以兼顾 batch 计算摊薄与动作按时交付；再用动态剩余工作量分桶消除段碎片。</p>
 <p>π0.5、8 张昇腾 910C：相对 Native 服务时延最多降 73.5%。48 个机器人并发的闭环车队仿真里，目标成功率最高 79.1%，任务完成量比轮次式基线高至 9.4×（对单体后端 &gt;15×），而基线在这个规模下会出现缓冲区饥饿。</p>
-<p><strong>看点</strong>：机器人控制的硬约束是&quot;动作必须按时到&quot;，不是吞吐——所以这套调度的目标函数是尾延迟与新鲜度，和 LLM serving 的 continuous batching 是两套逻辑。</p>
+<p class="kan"><strong>看点</strong>：机器人控制的硬约束是&quot;动作必须按时到&quot;，不是吞吐——所以这套调度的目标函数是尾延迟与新鲜度，和 LLM serving 的 continuous batching 是两套逻辑。</p>
 <hr>
 <h2 id="9-HalfBit：每个参数-0-46-bit-就能扛住一次-GPU-掉卡，回滚代价从-100-步降到-2–3-步">9. HalfBit：每个参数 0.46 bit 就能扛住一次 GPU 掉卡，回滚代价从 100 步降到 2–3 步</h2>
-<p><strong>来源</strong>：arXiv 2612.00416（HalfBit，11-30 提交）</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.00416">https://arxiv.org/abs/2612.00416</a></p>
-<p><strong>方向</strong>：存储 · 检查点与容错</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.00416（HalfBit，11-30 提交）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.00416">https://arxiv.org/abs/2612.00416</a></p>
+<p class="meta-row"><strong>方向</strong>：存储 · 检查点与容错</p>
 <p>大规模训练现在几小时就挂一次，多数是单卡/单机；权重有副本，但优化器状态只有一份、按 GPU 切开，一次失败就毁掉一个 shard。现有做法要么回滚检查点、要么留一整份额外副本、要么放弃训练进度。这篇先测&quot;到底需要多少冗余位&quot;：以滞后步数（落后于无故障 run 多少步）为指标，在 0.05–0.5 bit/参数之间出现明显拐点。机制上把损失拆成&quot;方向&quot;与&quot;尺度&quot;两部分——每行每列各留一个二阶矩和，加上最热 10% 行的 4-bit 动量，就能补回几乎全部损失；同样的视角可迁移到 Muon 与 Adafactor。</p>
 <p>HalfBit 只把这些统计量放在另一台主机的 GPU 上，合计 0.46 bit/参数（全量副本的 1/209），故障后重建丢失的 shard。每次故障滞后 2–3 步且不回滚，对比&quot;每 200 步存一次检查点&quot;平均回滚 100 步；8B 模型在 H100 上每步额外开销 0.04%–0.16%，不占 CPU 内存。</p>
-<p><strong>看点</strong>：容错的经济学被翻过来了——以前是&quot;多存一份状态换少回滚&quot;，现在是&quot;存统计量换几乎不回滚&quot;，省下的是 200 倍存储与 30 倍无效计算。</p>
+<p class="kan"><strong>看点</strong>：容错的经济学被翻过来了——以前是&quot;多存一份状态换少回滚&quot;，现在是&quot;存统计量换几乎不回滚&quot;，省下的是 200 倍存储与 30 倍无效计算。</p>
 <hr>
 <h2 id="10-2612-01222：MoE-换专家位置也要逐位一致，16×A100-上更新还快-3-84">10. 2612.01222：MoE 换专家位置也要逐位一致，16×A100 上更新还快 3.84%</h2>
-<p><strong>来源</strong>：arXiv 2612.01222（12-01 提交）</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.01222">https://arxiv.org/abs/2612.01222</a></p>
-<p><strong>方向</strong>：集合通信 · MoE 重分片</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.01222（12-01 提交）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.01222">https://arxiv.org/abs/2612.01222</a></p>
+<p class="meta-row"><strong>方向</strong>：集合通信 · MoE 重分片</p>
 <p>MoE 训练里把一个专家从一张卡挪到另一张，即使梯度完全相同，优化器更新也会变：某次 Qwen3 更新里，重新分组用于裁剪的平方梯度让 FP32 范数在最后一位差 1，写回的 BF16 权重就变了。做法是保住 token 顺序，以及&quot;梯度写入相对于 scaling 的时机&quot;：新 owner 算 FP32 部分和，原 rank 按原生顺序累加，再由新 owner 用 AdamW 收尾。</p>
 <p>四个预训练模型在迁移与迁回的全梯度探针和优化器检查点上，与原生 Megatron 逐位一致。16×A100、Qwen3-30B-A3B-Base、预拟合布局：完整更新耗时比原位置的原生 NCCL 快 3.84%；同一布局下，用部分和比&quot;用可复用 buffer 回传全梯度&quot;再快 1.30%。</p>
-<p><strong>看点</strong>：EP 重平衡一直是&quot;精度换负载均衡&quot;的妥协，这条把它变成纯收益——但前提是重分片路径必须重写归约顺序，而不是简单加个 all-gather。</p>
+<p class="kan"><strong>看点</strong>：EP 重平衡一直是&quot;精度换负载均衡&quot;的妥协，这条把它变成纯收益——但前提是重分片路径必须重写归约顺序，而不是简单加个 all-gather。</p>
 <hr>
 <p><strong>今日一句话</strong>：今天四条硬核改动共享同一个套路——把&quot;搬运/重算/空转&quot;从关键路径上摘掉（offload 预取、索引向量化、K/V 压缩、状态冗余降到 0.46 bit），而衡量它们的那把尺子（TFU）也终于能挂在 6000 卡上一直量了。</p>
 

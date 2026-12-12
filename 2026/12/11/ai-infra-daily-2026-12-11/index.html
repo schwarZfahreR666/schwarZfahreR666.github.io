@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  torchtitan 给 RL 的 generator 开了一个 max_num_seqs 覆盖口：A100 上按 rollout 推导出的 2048 序列会让 vLLM 在 CUDA graph 预热时申请 72 GiB KV，改成 256 只要 9 GiB。 Megatron 把不等长 all-gather 从 grouped NCCL broadcast 换成对称内存直写：1–64">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-11T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T14:03:38.768Z">
+<meta property="article:modified_time" content="2026-12-12T15:09:15.209Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -333,7 +333,7 @@
 <li>两个&quot;账本型&quot;工作：vCheck 把异步检查点做成形式化验证（每步都存，稠密模型吞吐差 &lt;2%），Unison 把扩缩容的权重传输带宽按 SLO 让路（联合达成率最高 1.58×）。</li>
 </ul>
 </blockquote>
-<h2 id="本期总览">本期总览</h2>
+<h2 class="section-head" id="本期总览">本期总览</h2>
 <p>本期 10 条，无加刊。配比：训练框架 3（PyTorch 1 置顶 + Megatron 1 + 训练系统 1）、推理框架 2、算子 kernel 2、集合通信/网络 1、存储与数据路径 1、智驾/具身 1。其中非 LLM 2 条（视频扩散服务、具身实时推理）。一手工程来源 4 条（torchtitan、Megatron-LM、vLLM、SGLang 各 1），arXiv 6 条。</p>
 <p>三个判断：</p>
 <ol>
@@ -343,66 +343,66 @@
 </ol>
 <p>缺口：<strong>算法/模型结构 0 条</strong>——当日没有同时满足&quot;热度/突破/落地信号&quot;且带参数量或成本类硬数字的候选，不凑；<strong>集合通信/存储各 1 条</strong>（配额 2），当日没有第二条同时具备独立机制与可核对数字的通信或数据路径工作。<strong>未加刊</strong>：PyTorch/Megatron 生态当日其余 PR（torchtitan #6689 GraphPP、#6010 FlexShard+EP）只有逐位一致性验证、没有耗时表，按&quot;加刊也必须带数字&quot;的规则不收。</p>
 <h2 id="1-RL-generator-的-CUDA-graph-预热把-72-GiB-KV-一次要光：一个覆盖口换回-9-GiB">1. RL generator 的 CUDA graph 预热把 72 GiB KV 一次要光：一个覆盖口换回 9 GiB</h2>
-<p><strong>来源</strong>：pytorch/torchtitan #6332 · 2026-12-11</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6332">https://github.com/pytorch/torchtitan/pull/6332</a></p>
-<p><strong>方向</strong>：训练框架 · PyTorch</p>
+<p class="meta-row"><strong>来源</strong>：pytorch/torchtitan #6332 · 2026-12-11</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6332">https://github.com/pytorch/torchtitan/pull/6332</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch</p>
 <p>TitanRL 会按&quot;在飞的 rollout 数&quot;推导 vLLM 引擎的 <code>max_num_seqs</code>：取每个 generator DP rank 分额的两倍、向上取整到 2 的幂、再夹到 <code>[max_num_batched_tokens/64, max_num_batched_tokens]</code>，中间没有覆盖口。问题出在预热阶段：vLLM 的 CUDA graph 显存画像会为每条序列先分配一页 KV（<code>min(max_num_seqs, max_cudagraph_capture_size)</code> 页），而 SM90 以下的路径受 PyTorch FA2 paged KV 约束，页必须能被 256 整除——TitanRL 用的是 256 token 一页（vLLM 自己的 FA2 分支是 16 token/页，FA3/FA4 无此限制）。于是 Qwen3-8B + GSM8K GRPO（128 prompt × 5 样本、<code>target_offpolicy_steps=2</code> → 1,920 条在飞，2 个 TP=1 generator）推导出 2048，而 Qwen3-8B 每 token 占 144 KiB KV，画像要 2048 × 256 × 144 KiB = <strong>72 GiB</strong>，8×A100 80GB 上还没跑第一个 rollout 就 <code>Tried to allocate 72.00 GiB</code>；同样的序列数在 16 token/页下只要 4.5 GiB，所以 SM90+ 的配方从没碰到这件事。PR 加了 <code>Generator.Config.max_num_seqs</code>，覆盖值必须落在推导原本的夹取区间内（越界在 generator 启动时抛 <code>ValueError</code>），实测 256（vLLM 的 A100 默认）只需 9 GiB 画像、跑通 30 步。代价说清楚：这是旋钮不是修复——FA2 的&quot;每 key tile 解析一次页&quot;限制还在，页内碎片最多 255 槽、256 token 以下的 prefix 复用也用不上；真正的修法是让 PyTorch FA2 按 key row 解析页，PR 明确列为 out of scope。</p>
-<p><strong>看点</strong>：这是一条罕见的&quot;显存被推导值放大 8 倍&quot;的账——同一个 2048，在 256 token/页的硬件上要 72 GiB，在 16 token/页上只要 4.5 GiB，差别全在页大小。</p>
+<p class="kan"><strong>看点</strong>：这是一条罕见的&quot;显存被推导值放大 8 倍&quot;的账——同一个 2048，在 256 token/页的硬件上要 72 GiB，在 16 token/页上只要 4.5 GiB，差别全在页大小。</p>
 <h2 id="2-不等长-all-gather-换掉-NCCL-broadcast：1–64-MiB-快-2-0–3-55×，1-GiB-以后恒定-1-35-ms">2. 不等长 all-gather 换掉 NCCL broadcast：1–64 MiB 快 2.0–3.55×，1 GiB 以后恒定 1.35 ms</h2>
-<p><strong>来源</strong>：NVIDIA/Megatron-LM #10221 · 2026-12-10</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/10221">https://github.com/NVIDIA/Megatron-LM/pull/10221</a></p>
-<p><strong>方向</strong>：训练框架 · Megatron</p>
+<p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM #10221 · 2026-12-10</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/10221">https://github.com/NVIDIA/Megatron-LM/pull/10221</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · Megatron</p>
 <p>MFSDP v2 的 <code>DBuffer.allgather()</code> 在分片不均时会落到不等长 <code>dist.all_gather</code>，而 PyTorch 把它降级成一组分组 NCCL broadcast，因此完全用不上对称内存的内核（pytorch#198344）。这个 PR 换了做法：每个 rank 直接把自己的分片写进每个 peer 的对称 <code>out</code> 缓冲——因为 <code>out</code> 在 gather 轴上是 Replicate，同一分片在每个 peer 上的偏移一致，不需要 per-peer 的 chunk 查表。运行时按拓扑分流：全部 peer LSA 可达且有 NVLS multicast 时，一次 copy-engine 写进 multicast 地址由 NVSwitch 分发；没有 multicast 就逐 peer 写一次；跨 NVLink 域直接 <code>NotImplementedError</code>，不静默回退到非对称通信（因为跨域时 <code>multicast_ptr</code> 非零但只覆盖本域，必须用 <code>has_full_lsa_coverage()</code> 逐 peer 校验）。前后各一个 barrier 防止覆盖仍在用的 <code>out</code>、以及读到还没落地的数据。实测在单个 NVL72 域、GB200、bf16、PyTorch 2.16.0.dev20261028+cu130 / NCCL 2.32.3 上（最慢 rank 的中位时延、含 host 发射）：4 卡 1 MiB 83 vs 172 µs（2.08×）、64 卡 64 MiB 178 vs 633 µs（3.55×）、64 卡 1 GiB 1456 vs 2276 µs（1.56×）、64 卡 4 GiB 5512 vs 8186 µs（1.49×）；整体 1–64 MiB 段 2.0–3.55×、1–4 GiB 段 1.18–1.56×。最有信息量的是 profiler：1 GiB 时 <code>symm</code> 是约 1350–1380 µs 的 <code>Memcpy PtoP</code> 加两个 11–23 µs 的 barrier kernel，4/32/64 卡几乎不变，4 GiB 时约 770–780 GB/s。代价：这条路径依赖对称内存与单 NVLink 域，跨域不支持；收益全部来自&quot;小消息少一次 NCCL 发射&quot;，大消息逼近带宽上限后差距自然收窄。</p>
-<p><strong>看点</strong>：1 GiB 的耗时与卡数无关，说明省下来的不是带宽而是&quot;每次召集 collective&quot;的固定成本——这正是 1–64 MiB 那些专家梯度分片最痛的地方。</p>
+<p class="kan"><strong>看点</strong>：1 GiB 的耗时与卡数无关，说明省下来的不是带宽而是&quot;每次召集 collective&quot;的固定成本——这正是 1–64 MiB 那些专家梯度分片最痛的地方。</p>
 <h2 id="3-MoE-前后向做成对称内存上的持久-kernel：8×H100-端到端步时-92-3-s-→-39-3-s">3. MoE 前后向做成对称内存上的持久 kernel：8×H100 端到端步时 92.3 s → 39.3 s</h2>
-<p><strong>来源</strong>：arXiv 2612.13720 · v1 2026-08-06（12-10 进入 cs.DC 新批次）</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.13720">https://arxiv.org/abs/2612.13720</a></p>
-<p><strong>方向</strong>：训练框架 · 训练系统</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.13720 · v1 2026-08-06（12-10 进入 cs.DC 新批次）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.13720">https://arxiv.org/abs/2612.13720</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · 训练系统</p>
 <p>MoE 的 EP 效率卡在两件事：大量小专家矩阵乘，和昂贵的 all-to-all。LigerMoE 把前向与反向都改成持久 kernel，并用 warp 特化把通信藏进计算：每个 CTA 384 线程分四个角色——32 线程 NVSHMEM get、32 线程 TMA、288 线程 MMA、32 线程 NVSHMEM put，一个 tile block 由 4 个 CTA 协作搬运；远程数据用 RDMA 单边访问，不需要收发双方握手；对称缓冲预分配，所以能进 CUDA Graph、也不需要预先声明&quot;每个专家多少 token&quot;的容量。数字（Qwen3-30B-A3B，BF16，同环境中编译所有框架）：前向吞吐相对最强基线在 8×H200 高 <strong>35%</strong>、8×B200 高 <strong>129%</strong>，反向高 <strong>4%</strong> / <strong>58%</strong>；端到端 8×H100、GBS 512、seq 4096、500 步的步时从 Megatron v0.15 的 92,275 ms 降到 39,253 ms（2.35×），TE 为 47,589 ms（1.94×）。代价写得比多数论文诚实：①对称缓冲按&quot;每卡最坏 token 数&quot;（K×S×D）预留并全程持有，训练时还要等反向完成才归还；②反向因为不能缓存要重算部分前向；③计算受限（I &gt; D）时反过来输——前向最多输 TE 约 5%（12 warp 里 3 个给了通信）、反向最多输 DeepEP+TE 约 20%；④只验到 8 GPU/EP=8；⑤Cutlass AOT 编译，运行时只能按对数欧氏距离找最近的调优配置；⑥在与 Megatron 对比时激活直接在 FP32 累加器上做（不做 BF16 回写），final loss 4.5473 vs 4.7898 并非数值等价复现。</p>
-<p><strong>看点</strong>：&quot;用三个 warp 换 35% 前向吞吐&quot;是一笔明码标价的交易——计算越密集这笔交易越亏，作者用 I/D 比值把盈亏线画了出来。</p>
+<p class="kan"><strong>看点</strong>：&quot;用三个 warp 换 35% 前向吞吐&quot;是一笔明码标价的交易——计算越密集这笔交易越亏，作者用 I/D 比值把盈亏线画了出来。</p>
 <h2 id="4-专用通信-SM-两步握手：MoE-解码层延迟最多降-29-1-，线上-TPOT-降-10-8–11-7">4. 专用通信 SM + 两步握手：MoE 解码层延迟最多降 29.1%，线上 TPOT 降 10.8–11.7%</h2>
-<p><strong>来源</strong>：arXiv 2612.16465 · 2026-12-10</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.16465">https://arxiv.org/abs/2612.16465</a></p>
-<p><strong>方向</strong>：推理框架 · MoE 解码</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.16465 · 2026-12-10</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.16465">https://arxiv.org/abs/2612.16465</a></p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · MoE 解码</p>
 <p>EP 下的 MoE 解码被两件事夹住：HBM 上的权重读取，和最慢那张卡造成的流水停顿。现有做法都在拿一个换另一个——MegaMoE 让通信与矩阵乘共享 SM，会压低 HBM 带宽；EPLB 把 token 均分给复制的热专家，会多读权重还要为固定大小的硬件 tile 补 padding。GC-ECO 在 GC-MoE 的空间 SM 切分上加了两件事：把三步 dispatch 握手换成&quot;先推后拉&quot;的两步（先广播紧凑的 route 信息，再按需拉激活），并用专用通信 SM 消掉 dispatch 停顿与 tile 不均衡、不占关键路径；同时计算 SM 跑本地共享专家与单副本专家，通信 SM 在线把发往多副本专家的 token 拼成整 tile，用不满的副本直接空转。实测 8–32 张 GB200、DeepSeek-V4.1-Flash 与 GLM-5.3 的生产 trace：MoE 层延迟相对 MegaMoE + EPLB 最多降 <strong>29.1%</strong>，多数设置下与离线 oracle 的差距在 1 µs 内；线上 32 卡 SGLang serving 在 32K 上下文内 TPOT 降 <strong>10.8–11.7%</strong>（516.7k tok/s）。代价是它绑死在&quot;能空间切分 SM&quot;的执行框架上，且收益来自在线拼 tile，一旦专家热度分布平坦、多副本本来就吃满，专用通信 SM 就变成纯开销。</p>
-<p><strong>看点</strong>：这里真正被优化掉的不是通信量，而是&quot;最慢那张卡&quot;——把 dispatch 挪到独立 SM 上以后，层延迟就只由计算侧的长尾决定。</p>
+<p class="kan"><strong>看点</strong>：这里真正被优化掉的不是通信量，而是&quot;最慢那张卡&quot;——把 dispatch 挪到独立 SM 上以后，层延迟就只由计算侧的长尾决定。</p>
 <h2 id="5-把-GEMM、通信、归一化收进一个-mega-kernel：端到端吞吐-1-31×，调优时间缩-153×">5. 把 GEMM、通信、归一化收进一个 mega kernel：端到端吞吐 1.31×，调优时间缩 153×</h2>
-<p><strong>来源</strong>：arXiv 2612.16414 · 2026-12-10</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.16414">https://arxiv.org/abs/2612.16414</a></p>
-<p><strong>方向</strong>：算子 kernel · 计算通信融合</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.16414 · 2026-12-10</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.16414">https://arxiv.org/abs/2612.16414</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · 计算通信融合</p>
 <p>TP 推理里通信开销即使走 NVLink 也能占到 20%。已有的分解式与融合式做法都是&quot;逐个通信算子配一段相邻 GEMM&quot;，这个成对的作用域有两个漏点：GEMM 很短时通信照样暴露；中间夹了 topk 之类的算子（MoE 就有）就根本没法直接融合；而本来可以塞进 AllReduce 的归一化在这种融合下仍留在关键路径上。FuseFlow 把 GEMM、通信、归一化三者一起融成一个 mega kernel（<code>GEMM+RS+Norm+AG</code> 与 <code>RS+Norm+AG+GEMM</code> 两种形态），用生产者-消费者流水 + rank 交错的 swizzling 摊平负载，用 chunk 级通信解决 GEMM 与归一化的粒度错配；因为 chunk 配置是指数搜索空间，它先剪掉不产出的分支，再用一个 kernel 时长模拟器在 O(s) 级别挑配置。实测 8×Hopper + NVSwitch（900 GB/s）、CUDA 13.0/NCCL 2.29/torch 2.13/CUTLASS 4.7、SGLang 服务、prefill chunk 16384：算子级 head 形态 1.24–1.80×（Qwen3-32B 峰值 1.80×、Llama-3.3-70B 1.63×、Qwen3-30B-A3B 1.67×），tail 形态只有 1.05–1.29×；端到端时延相对不重叠 1.04–1.28×、相对最强基线最高 1.21×，吞吐 1.31×/1.29×/1.14×；调优 16.3–74.6 s，而穷举上机要 750–7,541 s。代价：依赖 Multimem PTX，只能单机（多节点是 future work）；小 M 的 decode 阶段 GEMM 波次少、融合的同步开销可能吃掉收益，需要离线画像在 mega kernel 与&quot;独立 GEMM + 融合 RS+Norm+AG&quot;之间二选一；chunk 级通信本身带来四类每 chunk 同步（ready flag、计数器、行完成通知、领 chunk），靠重叠只压到 0.7–1.8%。</p>
-<p><strong>看点</strong>：1.80× 的算子级收益里有 8.7–20.5% 来自 swizzling 而不是融合本身——&quot;谁先算哪个 tile&quot;在这个尺度上和&quot;融不融合&quot;一样重要。</p>
+<p class="kan"><strong>看点</strong>：1.80× 的算子级收益里有 8.7–20.5% 来自 swizzling 而不是融合本身——&quot;谁先算哪个 tile&quot;在这个尺度上和&quot;融不融合&quot;一样重要。</p>
 <h2 id="6-给-Ergo-的-global-注意力层写专用解码-kernel：219K-上下文每层-57-5-→-26-6-µs">6. 给 Ergo 的 global 注意力层写专用解码 kernel：219K 上下文每层 57.5 → 26.6 µs</h2>
-<p><strong>来源</strong>：vllm-project/vllm #72980 · 2026-12-11</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/72980">https://github.com/vllm-project/vllm/pull/72980</a></p>
-<p><strong>方向</strong>：算子 kernel · 解码注意力</p>
+<p class="meta-row"><strong>来源</strong>：vllm-project/vllm #72980 · 2026-12-11</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/72980">https://github.com/vllm-project/vllm/pull/72980</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · 解码注意力</p>
 <p>Ergo 的专用解码路径（单请求验证 9 个 token、TP8）此前只把滑窗层换成了专用 kernel，global 层还在跑 stock trtllm-gen，而长上下文下 global 层就是最大的注意力开销：B300 上单层 QKV front + attention + wo 在 32K 是 39.8 µs、219K 是 57.5 µs。这个 PR 补上一个 warp 特化的 CuTe DSL tcgen05 kernel（SM100/103）：query 是 BF16、KV 是 paged FP8 E4M3 带 per-tensor 的 K/V scale、页必须是 128 槽且紧排（不满足就回退 stock）；16 个 warp 分四组（softmax 4 个、FP8 反量化到 BF16 SMEM 8 个、TMA 2 个、MMA 1 个），SMEM 192 KB（2×32 KB FP8 ring + 2×32 KB K + 2×32 KB V，作者试过 224 KB 三级 ring 与 160 KB 单 V 级都更慢），partial 用 FP16 写回 workspace、LSE 保持 FP32，再由一个单 CTA 的 merge kernel 合并（比之前两阶段 cluster 合并每层快 0.6–2.5 µs）。数字：单层 global block 在 8K/32K/100K/219K 从 23.9/39.8/49.4/57.5 µs 降到 17.6/19.5/22.3/26.6 µs；8×B300 TP8+EP8、100K 前缀 512 token 解码的中位 ITL 7.479 → 7.085 ms（−5.6%），SPEED-Bench 16K −3.6%，GSM8K 5-shot 0.937/0.938 与基线 0.936/0.937 持平，rel L2 相对 FP32 参照 0.0023 还略优于 stock 的 0.0028。代价很硬：global 层要 FP8 KV 而滑窗层的 SWA kernel 要 BF16，必须 <code>--kv-cache-dtype fp8 --kv-cache-dtype-skip-layers sliding_window</code>；只支持 128 槽 packed page；与 stock 不逐位一致，温度 1.0 下采样 token 会变（首位置接受率仍逐项对齐）；本轮不再重新测 GB200，只在 B300 与早前集群版上验过。</p>
-<p><strong>看点</strong>：19.5 µs 里已经几乎没有&quot;注意力算术&quot;——省下的 20.3 µs 是把 FP8 反量化、softmax 与前缀加载排成一条不互相等待的流水，而不是把 QK^T 算得更快。</p>
+<p class="kan"><strong>看点</strong>：19.5 µs 里已经几乎没有&quot;注意力算术&quot;——省下的 20.3 µs 是把 FP8 反量化、softmax 与前缀加载排成一条不互相等待的流水，而不是把 QK^T 算得更快。</p>
 <h2 id="7-把-Ulysses-的两次-all-to-all-塞进注意力的空档：视频扩散去噪-6-6–9-6">7. 把 Ulysses 的两次 all-to-all 塞进注意力的空档：视频扩散去噪 6.6–9.6%</h2>
-<p><strong>来源</strong>：sgl-project/sglang #50120 · 2026-12-11</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/50120">https://github.com/sgl-project/sglang/pull/50120</a></p>
-<p><strong>方向</strong>：推理框架 · 扩散服务</p>
+<p class="meta-row"><strong>来源</strong>：sgl-project/sglang #50120 · 2026-12-11</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/50120">https://github.com/sgl-project/sglang/pull/50120</a></p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · 扩散服务</p>
 <p>MiniMax-H3 的 <code>SUBBLOCK_SPARSE_ATTN</code> 后端原本是严格串行三步：Ulysses 输入 all-to-all 分发 QKV → 本地稀疏注意力 → 输出 all-to-all 聚合。通信时 GPU 空着，计算时网络空着。PR 复用了已有的 CUDA IPC head-group 流水（<code>ulysses_pipelined_attention</code>），把 QKV 按 head group 切块做成多级流水：group <em>i</em> 的 all-to-all 在传的时候，group <em>i−1</em> 已经在算注意力，输出侧同样 ping-pong 缓冲。实测 4×RTX PRO 5000（SM120）、50 步、seed 42、Ulysses=4、sparsity 0.75：<code>ref2va</code> 去噪 260.39 → 243.21 s（−6.60%）、端到端 310.90 → 298.85 s（−3.88%）；<code>fl2va</code> 去噪 134.45 → 121.60 s（−9.56%）、端到端 −4.71%；换到 4×H200，<code>ref2va</code> 去噪只从 261.60 降到 257.76 s（−1.47%）、端到端 −1.02%。精度上是逐位的（SM120 <code>cake</code> 后端 243 帧 SSIM 1.000000、MP4 MD5 相同）。代价也清楚：收益≈min(计算, 通信) 里被掩盖的那一段，所以计算越快收益越小——H200 上 attention 太快，all-to-all 根本藏不住；SM90 + <code>sage_fp8</code> 被显式禁用（量化布局与 head-group 切片冲突，8×H20 实测走串行回退）；与 <code>quantize_before_a2a=True</code>（#49827 先量化再通信）互斥，两条路只能选一条；head-group 多缓冲让峰值显存约 +1 GB，并新增一次跨 stream 的 event 同步（早期版本正是漏了这条 <code>_cached_block_sizes</code> 的同步才出竞态）。</p>
-<p><strong>看点</strong>：&quot;重叠收益 = 被掩盖的那一段&quot;这句话最好用的地方是判据：先去量 attention 与 all-to-all 的比，比值接近 1 才值得改。</p>
+<p class="kan"><strong>看点</strong>：&quot;重叠收益 = 被掩盖的那一段&quot;这句话最好用的地方是判据：先去量 attention 与 all-to-all 的比，比值接近 1 才值得改。</p>
 <h2 id="8-扩缩容的权重传输该让多少带宽：联合-SLO-达成率最高-1-58×">8. 扩缩容的权重传输该让多少带宽：联合 SLO 达成率最高 1.58×</h2>
-<p><strong>来源</strong>：arXiv 2612.16457 · 2026-12-10</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.16457">https://arxiv.org/abs/2612.16457</a></p>
-<p><strong>方向</strong>：集合通信 · 网络调度</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.16457 · 2026-12-10</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.16457">https://arxiv.org/abs/2612.16457</a></p>
+<p class="meta-row"><strong>方向</strong>：集合通信 · 网络调度</p>
 <p>MaaS 集群的计算网快、到存储的网慢，推理又用不满计算网，于是扩缩容时的权重传输会借用同一条链路，和推理抢带宽。现有系统给推理绝对优先：正在服务的实例速率稳住了，但副本就绪被拖后，整体 SLO 达成率反而更差。Unison 把这个权衡做成在线调度：按实时状态估计&quot;给扩缩容多少带宽份额&quot;会怎样影响在跑的服务、以及新副本什么时候能开始接请求，再按&quot;同时满足 TTFT 与 TPOT 的请求净增量&quot;在线更新份额；回收带宽靠限制在飞 RDMA 字节数，能在毫秒级生效。实现在 ModelExpress 上，四条真实突发 trace 上实测：相对&quot;推理绝对优先&quot;，同机共置场景联合 SLO 达成率最高 <strong>1.58×</strong>、PD 分离场景 <strong>1.59×</strong>；相对两个 SOTA 基线分别是 <strong>1.33×</strong> 与 <strong>1.17×</strong>。代价是它需要一个能预测&quot;份额 → 服务速率 + 副本就绪时间&quot;的模型，预测偏了就会既拖慢扩容又伤在线请求；论文的四条 trace 都是自家平台的形态，跨厂商网络（比如存储与计算共用同一张 IB）能否成立没验。</p>
-<p><strong>看点</strong>：这是少数把&quot;扩容也是流量&quot;讲清楚的工作——容量扩张本身要消耗 SLO，问题不是要不要让路，而是让多少。</p>
+<p class="kan"><strong>看点</strong>：这是少数把&quot;扩容也是流量&quot;讲清楚的工作——容量扩张本身要消耗 SLO，问题不是要不要让路，而是让多少。</p>
 <h2 id="9-异步检查点做成形式化验证：每步都存，稠密模型吞吐只差-2">9. 异步检查点做成形式化验证：每步都存，稠密模型吞吐只差 2%</h2>
-<p><strong>来源</strong>：arXiv 2612.15803 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.15803">https://arxiv.org/abs/2612.15803</a></p>
-<p><strong>方向</strong>：存储与数据路径 · 检查点</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.15803 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.15803">https://arxiv.org/abs/2612.15803</a></p>
+<p class="meta-row"><strong>方向</strong>：存储与数据路径 · 检查点</p>
 <p>异步检查点的 bug 特别危险：错的 checkpoint 能无错恢复，作业会安静地拿一组错的权重继续训。传统测试没法排除，因为有界的用例覆盖不了所有交错与崩溃点。vCheck 是第一个形式化验证的训练检查点器，而且它验证的是&quot;高效但复杂的异步设计&quot;，没有退回到更容易证明的同步实现：它用一个窄的字节级接口把检查点器和训练栈隔离，证明本身用 Lean 写成、覆盖实际运行的 Go 代码，结论是&quot;从该 checkpoint 恢复后的输出与无崩溃运行一致&quot;；作者说证明过程还找出了测试没抓到的 bug。实测四个最大到 13B 的模型：<strong>每步都存</strong> checkpoint，稠密模型吞吐与完全不存 checkpoint 的运行差距在 <strong>2%</strong> 以内，并与三个未经验证的 SOTA 检查点器持平或更好。代价在验证侧而不在运行时：字节级接口意味着检查点器只能看到字节流、拿不到框架语义，某些&quot;就地修改被 checkpoint 缓冲&quot;的优化会被这条边界挡掉；验证成本也没给，且规模只到 13B、未见千卡级。</p>
-<p><strong>看点</strong>：把&quot;每步都存&quot;从奢侈变成默认，靠的不是更快的 IO，而是把异步的并发正确性从&quot;测不出来&quot;变成&quot;证得出来&quot;。</p>
+<p class="kan"><strong>看点</strong>：把&quot;每步都存&quot;从奢侈变成默认，靠的不是更快的 IO，而是把异步的并发正确性从&quot;测不出来&quot;变成&quot;证得出来&quot;。</p>
 <h2 id="10-用世界模型预测执行时刻的画面：VLA-端到端时延-4-18-s-→-31-3-ms">10. 用世界模型预测执行时刻的画面：VLA 端到端时延 4.18 s → 31.3 ms</h2>
-<p><strong>来源</strong>：arXiv 2612.17132 · 2026-12-10</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.17132">https://arxiv.org/abs/2612.17132</a></p>
-<p><strong>方向</strong>：智驾/具身 · 实时 VLA</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.17132 · 2026-12-10</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.17132">https://arxiv.org/abs/2612.17132</a></p>
+<p class="meta-row"><strong>方向</strong>：智驾/具身 · 实时 VLA</p>
 <p>异步 action chunking 能让 VLA 推理与机器人执行重叠，但每个新 chunk 仍然是从一张&quot;过时&quot;的画面规划出来的，于是观测与执行错位。WM4VLA 换了个顺序：机器人执行已提交动作的同时，世界模型先预测&quot;执行到那一刻会看到什么&quot;，VLA 再从这张预测画面规划下一段；因为预测在 VLA 之前，世界模型的每一毫秒延迟都会拉长所需的预测跨度，预测精度与速度被死死绑在一起。两个设计解这个耦合：horizon-conditioned 世界模型直接学动作条件动力学、在调度好的时间跨度上出图（不生成中间帧），以及一套端到端加速方案——作者报告在单张消费级 RTX 4090 上端到端时延从 <strong>4.18 s</strong> 降到 <strong>31.3 ms</strong>。评测覆盖仿真（Kinetix、Meta-World）与真机动态传送带抓取，在&quot;带策略重训&quot;与&quot;不带重训&quot;两种设置下都优于实时异步 VLA 基线，且执行更快更稳。代价：31.3 ms 是作者给的端到端数字，摘要没有拆出&quot;世界模型&quot;与&quot;VLA&quot;各占多少，无法判断哪一段还有压缩空间；预测跨度越长误差越大，机器人动作越快、世界模型越慢，这个方案越难成立；世界模型要按本体训练，换机器人要重来。</p>
-<p><strong>看点</strong>：它把&quot;延迟&quot;从推理侧的问题变成了预测侧的问题——只要世界模型比 VLA 快，观测就可以是&quot;未来的&quot;，而不是&quot;过时的&quot;。</p>
-<h2 id="今日一句话">今日一句话</h2>
+<p class="kan"><strong>看点</strong>：它把&quot;延迟&quot;从推理侧的问题变成了预测侧的问题——只要世界模型比 VLA 快，观测就可以是&quot;未来的&quot;，而不是&quot;过时的&quot;。</p>
+<h2 class="section-head" id="今日一句话">今日一句话</h2>
 <p>今天最有价值的三条都在回答同一个问题——<strong>通信为什么必须占用计算资源</strong>：Megatron 用 copy engine 直写对称缓冲、LigerMoE 用三个 warp 换 35% 前向吞吐、GC-ECO 用专用 SM 消掉 dispatch 停顿；而它们的代价也都指向同一处，显存与硬件代际。</p>
 
                 

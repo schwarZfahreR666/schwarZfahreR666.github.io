@@ -98,20 +98,48 @@
 }
 
 /* ---- 元信息行（来源 / 原文 / 方向）：淡灰小标签 ---- */
-.markdown-body p:has(> strong:first-child) {
+.markdown-body p.meta-row {
   margin: 5px 0;
   font-size: 13.5px;
   line-height: 1.85;
   color: var(--sec-text-color);
 }
 
-.markdown-body p:has(> strong:first-child) > strong {
+.markdown-body p.meta-row > strong {
   display: inline-block;
   margin-right: 3px;
   padding: 0 5px;
   background: var(--inlinecode-bg-color);
   border-radius: 4px;
   font-weight: 500;
+  color: var(--sec-text-color);
+}
+
+/* ---- 看点：左侧细线，与正文区分但不抢戏 ---- */
+.markdown-body p.kan {
+  margin: 14px 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--post-link-color) 20%, transparent);
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--sec-text-color);
+}
+
+.markdown-body p.kan > strong {
+  font-weight: 500;
+  color: var(--sec-text-color);
+}
+
+/* ---- 章节级标题（本期总览 / 加刊 / 今日一句话）---- */
+.markdown-body h2.section-head {
+  margin-top: 34px;
+  margin-bottom: 12px;
+  padding: 16px 0 0;
+  border-left: none;
+  border-top: 1px solid color-mix(in srgb, var(--line-color) 60%, transparent);
+  font-size: 1em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--sec-text-color);
 }
 

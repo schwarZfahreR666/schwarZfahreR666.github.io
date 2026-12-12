@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  最被忽视的训练开销是 Python GC：请求状态累积后 full GC 的 walk 成本线性上涨，万步内单段墙钟从 189s 涨到 316s，关掉 full GC 直接回到 159s。 量化通信有明确拐点：NVFP4 AlltoAll 在 1 token&#x2F;GPU 时反而比 BF16 慢 1.2 µs，到 2048 token&#x2F;GPU 时 EP8 dispatch 从 1911 µs">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-01T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T14:03:38.735Z">
+<meta property="article:modified_time" content="2026-12-12T15:09:15.176Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -334,76 +334,76 @@
 <p>本期 10 条：训练 3 / 推理 1 / 算子 kernel 2 / 集合通信与数据路径 2 / 部署 2（均为具身·世界模型侧）。一手工程信源 7 条（Megatron-LM、torchtitan、vLLM、SGLang、FlashInfer 的 PR 与 NVIDIA 两篇工程博客），arXiv 3 条（2611.37166 / 2611.37532 / 2611.41603）。<strong>算法类 0 条</strong>——这一周没有满足&quot;热度 / 突破 / 落地信号&quot;任一条件且带规模成本硬数字的模型研究，与其勉强凑一条纯架构消融，不如把名额让给具身部署；推理框架也只出 1 条（vLLM），另一条引擎名额按规则让给了 kernel 与具身侧。缺口：无。</p>
 <span id="more"></span>
 <h2 id="1-Python-full-GC-是-RL-训练里被忽略的线性税，万步内吞掉-39-墙钟">1. Python full GC 是 RL 训练里被忽略的线性税，万步内吞掉 39% 墙钟</h2>
-<p><strong>来源</strong>：NVIDIA/Megatron-LM PR #9484（MInf: defer full GC while the engine serves），2026-11-30 合入
+<p><strong>来源</strong>：NVIDIA/Megatron-LM PR #9484（MInf: defer full GC while the engine serves），2026-11-30 合入 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/9484">https://github.com/NVIDIA/Megatron-LM/pull/9484</a></p>
-<p><strong>方向</strong>：训练框架 · RL 引擎</p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · RL 引擎</p>
 <p>Megatron 的推理引擎长期驻留时，Python 的 gc 模块会周期性遍历引擎里<strong>每一个请求的完整状态</strong>；请求状态随训练推进越堆越大，于是每次 GC 检查的成本同步上涨，表现为&quot;训练越跑越慢&quot;。作者在单机 TP2 / EP4 / DP2 上给出三段对照：第 2000→3000 步墙钟 189s，第 6000→7000 步 251s，第 10000→11000 步 316s——同样的步数，后者慢 67%。此前 #8550 的方案是&quot;引擎空闲时冻结 GC&quot;，但 RL 场景下引擎从不空闲，方案失效。本 PR 改成在有待处理请求时<strong>关闭 full GC、保留 young/mid GC</strong>（覆盖正常回收需求，不会失控泄漏），只在 suspend/resume 或引擎空闲时重新打开做一次同步回收。结果：三段墙钟变为 137s / 143s / 159s，万步段降 49.7%，且各段之间几乎不再劣化。改动本身只是 GC 开关，但揭示的是一个结构性问题——<strong>长驻进程里&quot;对象图规模&quot;本身就是一条隐性的时间成本曲线</strong>，任何 rollout 引擎（vLLM/SGLang 的 RL 模式同理）都值得照抄这个检查。</p>
-<p><strong>看点</strong>：把&quot;训练越跑越慢&quot;归因到 GC walk 的对象图规模，用三档步数曲线证明，再用一个开关拿回 39–50% 墙钟——成本结构层面最容易被漏掉的一层。</p>
+<p class="kan"><strong>看点</strong>：把&quot;训练越跑越慢&quot;归因到 GC walk 的对象图规模，用三档步数曲线证明，再用一个开关拿回 39–50% 墙钟——成本结构层面最容易被漏掉的一层。</p>
 <hr>
 <h2 id="2-Pacemaker：把-整组样本到齐-当作调度单位，124B-MoE-在-64×H200-上提-1-30–1-84×">2. Pacemaker：把&quot;整组样本到齐&quot;当作调度单位，124B MoE 在 64×H200 上提 1.30–1.84×</h2>
-<p><strong>来源</strong>：arXiv 2611.37166，2026-11-27 提交
+<p><strong>来源</strong>：arXiv 2611.37166，2026-11-27 提交 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.37166">https://arxiv.org/abs/2611.37166</a></p>
-<p><strong>方向</strong>：训练框架 · RL 编排</p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · RL 编排</p>
 <p>长程 agentic RL 的长尾是双层的：单条轨迹里工具延迟方差大，<strong>一个 straggler 卡住整个采样组</strong>（GRPO 按组算 advantage）；同时各组的完成时刻错开，训练侧间歇性断粮。现有系统或做跨步轨迹回填，或按推理负载状态搬 GPU，都没有对齐&quot;完整组供给&quot;与&quot;训练消费&quot;的时间轴，于是 GPU 时间漏在低 batch 的尾部解码、状态重算和 barrier 空等里。Pacemaker 用三层闭合这个环：L1 水位门控动态准入，在不打爆 KV cache 的前提下回填空出的槽位，并在 rollout GPU 被收回时<strong>选择性迁移接近完成的组</strong>；L2 组优先级的时空调度，把 group barrier 感知、KV/Mamba 状态协同保护、自适应 prefill 批处理合在一起；L3 按覆盖率做训练-rollout 资源分配，当分段训练的执行能盖住剩余尾部 rollout 时就提前开训。评测是 124B 的 KDA/Mamba 混合线性注意力 MoE，64×H200，对 QwenGyre、AReaL、veRL 端到端吞吐 1.30×–1.84×，收敛无退化。</p>
-<p><strong>看点</strong>：调度粒度从&quot;样本&quot;上移到&quot;完整组&quot;，并把 Mamba/KDA 这类递归状态纳入需保护对象——这是混合线性注意力模型进 RL 栈后必须补的一课。</p>
+<p class="kan"><strong>看点</strong>：调度粒度从&quot;样本&quot;上移到&quot;完整组&quot;，并把 Mamba/KDA 这类递归状态纳入需保护对象——这是混合线性注意力模型进 RL 栈后必须补的一课。</p>
 <hr>
 <h2 id="3-vLLM-把-ShardQ-接进-Hopper-原生稀疏-FA3：32K-单请求-TTFT-降-21">3. vLLM 把 ShardQ 接进 Hopper 原生稀疏 FA3：32K 单请求 TTFT 降 21%</h2>
-<p><strong>来源</strong>：vllm-project/vllm PR #69125，2026-12-01 合入
+<p><strong>来源</strong>：vllm-project/vllm PR #69125，2026-12-01 合入 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/69125">https://github.com/vllm-project/vllm/pull/69125</a></p>
-<p><strong>方向</strong>：推理框架 · 稀疏注意力</p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · 稀疏注意力</p>
 <p>ShardQ 的核心是改变 prefill 阶段的并行切分维度：<strong>每个 TP rank 不再切 head，而是切 query 行</strong>，用全部 head 给自己那部分 query 打分并做注意力，decode 仍按 head 切。此前该机制只覆盖了 FlashInfer SM90 路径（#63956），标准 GLM-5.3 在 H200 上走的原生 <code>FLASH_ATTN_MLA_SPARSE</code> 后端没有，本 PR 让这个后端能读 ShardQ 打包后的 query（拆成 absorbed 与 RoPE 两个 view）。在 8×H200（TP4×PP2）、GLM-5.3 FP8 + BF16 KV 上，单请求 TTFT：4K 373.6→339.6 ms（−9.1%）、16K 1488.9→1231.1 ms（−17.3%）、32K 2360.9→1865.1 ms（−21.0%）；16 并发、约 4K 输入时配对平均输出吞吐 +14.85%（95% CI +12.98%~+18.34%），配对 TTFT 均值差 −320.3 ms。代价是每个 GPU 要预留约 0.54 GiB 的 ShardQ workspace（两个 arm 都预留，所以这项对比没算它对 KV 容量的挤压）。精度侧：4.4K/18.2K/36.9K 三档文档均 9/9 命中，但自由长 prompt 上出现首 token 不一致，通用 logprob 等价性尚未建立。</p>
-<p><strong>看点</strong>：稀疏注意力里&quot;indexer 要给所有历史 token 打分&quot;这件事，天然适合按 query 切而不是按 head 切；收益随上下文长度单调放大（9%→21%）。</p>
+<p class="kan"><strong>看点</strong>：稀疏注意力里&quot;indexer 要给所有历史 token 打分&quot;这件事，天然适合按 query 切而不是按 head 切；收益随上下文长度单调放大（9%→21%）。</p>
 <hr>
 <h2 id="4-torchtitan-用-64-张卡跑起-816B-MoE，把同规模-recipe-的卡数门槛砍到-1-4">4. torchtitan 用 64 张卡跑起 816B MoE，把同规模 recipe 的卡数门槛砍到 1/4</h2>
-<p><strong>来源</strong>：pytorch/torchtitan PR #5882，2026-12-01 合入
+<p><strong>来源</strong>：pytorch/torchtitan PR #5882，2026-12-01 合入 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/5882">https://github.com/pytorch/torchtitan/pull/5882</a></p>
-<p><strong>方向</strong>：训练框架 · 预训练规模</p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · 预训练规模</p>
 <p>原来的 Muse Spark 816B-A42B Dist-MoE recipe 只有 256 / 512 GPU 两档，且只能用 FlexAttention。本 PR 解掉三个阻塞（dataloader 不设 <code>max_num_documents</code>、varlen K/V all-gather 未在 Muse 上验证、非 flex 层会 raise），新增 64 GPU 档：<strong>DP8 / CP8（K/V all-gather）/ EP64 / TP1，序列 32K，global batch 64，varlen 注意力 max_num_documents=128</strong>，并把 Adam 一阶二阶矩放进 pinned host memory 配合 CPU offload 优化器。为压住显存，64 卡档把 <code>fsdp_reshard_after_forward</code> 从 <code>&quot;always&quot;</code> 改成 <code>&quot;default&quot;</code>（PP 关闭时只有末尾的 norm/lm_head FSDP 单元需要保留），同时把全部 attention 区域纳入 remat。意义不在绝对速度，而在<strong>规模门槛</strong>：816B 级 MoE 从&quot;必须 256 卡&quot;降到&quot;64 卡可跑&quot;，等于把这类实验的准入成本砍到四分之一，也让单机 8×H 系列的小团队能做结构消融。</p>
-<p><strong>看点</strong>：把&quot;最小可行卡数&quot;当成一个可优化指标——offload + reshard 策略 + remat 三者配合，换的是准入门槛而不是吞吐。</p>
+<p class="kan"><strong>看点</strong>：把&quot;最小可行卡数&quot;当成一个可优化指标——offload + reshard 策略 + remat 三者配合，换的是准入门槛而不是吞吐。</p>
 <hr>
 <h2 id="5-FlashInfer-给-SM120-加上纯-RDMA-的-NVFP4-AlltoAll，量化通信的拐点在-64-token-GPU">5. FlashInfer 给 SM120 加上纯 RDMA 的 NVFP4 AlltoAll，量化通信的拐点在 64 token/GPU</h2>
-<p><strong>来源</strong>：flashinfer-ai/flashinfer PR #9449，2026-12-01 合入
+<p><strong>来源</strong>：flashinfer-ai/flashinfer PR #9449，2026-12-01 合入 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/9449">https://github.com/flashinfer-ai/flashinfer/pull/9449</a></p>
-<p><strong>方向</strong>：集合通信 · MoE 分发</p>
+<p class="meta-row"><strong>方向</strong>：集合通信 · MoE 分发</p>
 <p>新增 <code>flashinfer.comm.RdmaMoeAlltoAll</code>：GPU 主动发起的专家 dispatch + 加权 combine，<strong>所有非本机传输都走 NCCL GIN/GDAKI</strong>（含同机跨卡），本机贡献本地处理；输入 BF16，dispatch 与 combine 的编码器可分别选 BF16 / FP8 / NVFP4，也支持调用方自带 layout 的不透明传输。实测平台是 4/8 张 RTX PRO 5000 72GB + 同数量 ConnectX-8 400 Gb/s RoCE，hidden 4096、288 专家、top-8。P50 延迟（dispatch / combine，µs）显示出一个清晰的拐点：1 token/GPU 时 EP4 BF16 31.11/23.01、NVFP4 32.36/30.31——<strong>量化版反而更慢</strong>，因为固定启动策略的开销盖过了字节收益；到 64 token/GPU 时 EP4 dispatch 59.29→43.78 µs、EP8 85.09→48.32 µs（1.76×）；2048 token/GPU 时 EP4 1171.75→376.68 µs（3.11×）、EP8 1911.13→645.78 µs（2.96×）。combine 受益较小（2048 时 1100.03→870.60），因为解码与 FP32 归约不可省。依赖 NCCL 2.30.7 头文件/运行时，跨节点性能与故障恢复未验证。</p>
-<p><strong>看点</strong>：量化通信不是&quot;开了就快&quot;，而是一条先亏后赚的曲线；把拐点（约 64 token/GPU）写清楚，比只报峰值加速比有用得多。</p>
+<p class="kan"><strong>看点</strong>：量化通信不是&quot;开了就快&quot;，而是一条先亏后赚的曲线；把拐点（约 64 token/GPU）写清楚，比只报峰值加速比有用得多。</p>
 <hr>
 <h2 id="6-Blackwell-NVFP4-attention-用-寄存器回收-填-Tensor-Core-空档，kernel-最高-1-64×">6. Blackwell NVFP4 attention 用&quot;寄存器回收&quot;填 Tensor Core 空档，kernel 最高 1.64×</h2>
-<p><strong>来源</strong>：NVIDIA Developer Blog，2026-11-25（已进 FlashInfer main，PR #4502）
+<p><strong>来源</strong>：NVIDIA Developer Blog，2026-11-25（已进 FlashInfer main，PR #4502） {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://developer.nvidia.com/blog/how-to-optimize-nvfp4-attention-on-nvidia-rtx-blackwell-through-register-recycling/">https://developer.nvidia.com/blog/how-to-optimize-nvfp4-attention-on-nvidia-rtx-blackwell-through-register-recycling/</a></p>
-<p><strong>方向</strong>：算子 kernel · Blackwell</p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · Blackwell</p>
 <p>在 SM120（RTX PRO 6000 Blackwell，96 GB）上，FlashAttention 风格的 NVFP4 attention 把寄存器吃得很死：4 个 producer warp 用 3,072 个，8 个 consumer warp 用 59,392 个，合计 62,464，占 SM 寄存器容量 <strong>95.3%</strong>——已经放不下第二块完整 score tile，所以不能靠双缓冲。原始 SageAttention3 实现里，一个 N128 score tile 的 QK → 校正 → mask → online softmax → NVFP4 量化 → PV 严格串行，softmax/量化期间 Tensor Core 完全空闲；且覆盖 k=128 的收缩维要连发两条 k=64 的 OMMA（<code>m16n8k64</code>），consumer 必须等两条都完成才能进 softmax。优化把 score tile 拆成 <strong>2×N64 两个寄存器槽</strong>，某一半做完 exp+量化后其寄存器即&quot;死亡&quot;，<strong>原地</strong>用来算下一 tile 对应半块的 QK，与当前 tile 剩余的 PV 交错执行，把 Tensor Core 的空档填上；online-softmax 的 max/求和/rescale 仍在完整 N128 上联合完成。kernel 级 1.17×–1.64×（causal 收益大于 noncausal，因 softmax 负载更不均衡，8K causal 0.76466→0.46659 ms 为最高档）；端到端在 OmniDreams 世界模型上稳定 −14.77%~−15.34%，LongLive 32 帧 5.13→4.79 s（−6.70%），且跑到 2045 帧 / 256 chunks 长序列仍保持 −15.18%，收益不随生成时长衰减。</p>
-<p><strong>看点</strong>：显存不够就双缓冲、双缓冲不够就&quot;算完即弃再复用&quot;——用寄存器生命周期的软件流水化替代 buffer，是 95% 占用率下唯一还能榨的空间。</p>
+<p class="kan"><strong>看点</strong>：显存不够就双缓冲、双缓冲不够就&quot;算完即弃再复用&quot;——用寄存器生命周期的软件流水化替代 buffer，是 95% 占用率下唯一还能榨的空间。</p>
 <hr>
 <h2 id="7-W2A4-的-VLA-能用了：2-bit-权重把显存从-15-83-压到-4-99-GB，延迟只差-BF16-12">7. W2A4 的 VLA 能用了：2-bit 权重把显存从 15.83 压到 4.99 GB，延迟只差 BF16 12%</h2>
-<p><strong>来源</strong>：arXiv 2611.41603，2026-11-30 提交
+<p><strong>来源</strong>：arXiv 2611.41603，2026-11-30 提交 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.41603">https://arxiv.org/abs/2611.41603</a>
 备链：<a target="_blank" rel="noopener" href="https://github.com/Qiuxu00/TwoBitOneDemo">https://github.com/Qiuxu00/TwoBitOneDemo</a></p>
-<p><strong>方向</strong>：量化部署 · 具身 VLA</p>
+<p class="meta-row"><strong>方向</strong>：量化部署 · 具身 VLA</p>
 <p>VLA 要把数十亿参数的语言主干搬上车端，板载内存是最硬的约束。直接上 W2A4 会打崩闭环控制：LIBERO 上最强的 W2A4 后训练基线只有 36.50% 平均成功率，而 BF16 的 OpenVLA-OFT 是 97.33%。本文的做法是三条一起上：分组裁剪校准、通过 2-bit 重量化学习低秩修正、用冻结的 W4A4 教师对齐动作；关键在于<strong>修正项能精确折叠进 W2 码</strong>，不额外增加推理分支。数据效率上只需每任务一条示范（占微调观测的 0.12%）、单张 RTX 3090 跑 13.9 小时，就把成功率拉到 74.67%；两条示范 79.00%，四条 86.33%。部署侧最能说明问题的是这条对照：不折叠修正、带独立 LoRA 分支的朴素 W2A4 路径比 BF16 <strong>慢 3.7×</strong>（反复 dequant），折叠修正 + 打包运行时 + 融合 CUDA kernel 之后反过来快 3.3×，延迟落在 BF16 的 112% 以内，峰值显存 15.83→4.99 GB（3.17×）。</p>
-<p><strong>看点</strong>：低比特 VLA 的成败不在精度恢复，而在&quot;修正项能不能折进权重&quot;——做不到这一点，省下的显存会被 dequant 开销连本带利吐回去。</p>
+<p class="kan"><strong>看点</strong>：低比特 VLA 的成败不在精度恢复，而在&quot;修正项能不能折进权重&quot;——做不到这一点，省下的显存会被 dequant 开销连本带利吐回去。</p>
 <hr>
 <h2 id="8-实测：存储不是训练瓶颈，最多占-7-单批延迟，医疗影像的解码才是（83-）">8. 实测：存储不是训练瓶颈，最多占 7% 单批延迟，医疗影像的解码才是（83%）</h2>
-<p><strong>来源</strong>：arXiv 2611.37532，2026-11-27 提交
+<p><strong>来源</strong>：arXiv 2611.37532，2026-11-27 提交 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.37532">https://arxiv.org/abs/2611.37532</a></p>
-<p><strong>方向</strong>：存储数据路径 · 训练 I/O</p>
+<p class="meta-row"><strong>方向</strong>：存储数据路径 · 训练 I/O</p>
 <p>在 H100 + NVMe 上横跨 NLP / CV / 医学影像 / 语音四个域、11 个开放权重模型做端到端刻画，第一个结论就推翻了常见归因：<strong>存储最多占单批延迟的 7%</strong>，原始 NVMe 吞吐比端到端训练吞吐高 30–203×（NLP 外），NLP 内部更是数量级差距——Llama-3.2-3B 把 H100 打满时从磁盘读训练数据不到 50 KiB/s。瓶颈实际由域决定：NLP 是 compute-bound，医学影像则是<strong>解码吃掉最多 83% 的单批延迟</strong>。真正该修的是软件栈本身：多进程 dataloader 在 48 worker 时把宿主内存撑大 137 GiB；epoch 边界的 stall 最长 65 秒；checkpoint 侧，SegResNet / 3D-UNet 那种 0.05 GiB 的小模型可以每步都写、吞吐代价不到 9%，而 Llama-3.2-3B 的 18 GiB checkpoint 每 100 步写一次，异步能保住 89% 吞吐、同步只剩 70%。</p>
-<p><strong>看点</strong>：把&quot;数据管线慢&quot;拆成&quot;存储 / 解码 / 主机内存 / epoch 边界&quot;四笔账分别计量，才知道该优化哪一层——多数团队优化错了对象。</p>
+<p class="kan"><strong>看点</strong>：把&quot;数据管线慢&quot;拆成&quot;存储 / 解码 / 主机内存 / epoch 边界&quot;四笔账分别计量，才知道该优化哪一层——多数团队优化错了对象。</p>
 <hr>
 <h2 id="9-SGLang-把-33-个-TorchNPU-算子收到-sgl-kernel-npu-注册表，A3-上低头比-MLA-decode-降-4-8">9. SGLang 把 33 个 TorchNPU 算子收到 sgl-kernel-npu 注册表，A3 上低头比 MLA decode 降 4.8%</h2>
-<p><strong>来源</strong>：sgl-project/sglang PR #53527，2026-12-01 合入
+<p><strong>来源</strong>：sgl-project/sglang PR #53527，2026-12-01 合入 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/53527">https://github.com/sgl-project/sglang/pull/53527</a></p>
-<p><strong>方向</strong>：算子 kernel · Ascend NPU</p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · Ascend NPU</p>
 <p>SGLang 在推理运行时与多模态生成里共调 33 个 TorchNPU 算子，此前散落各处、无法按昇腾代际选实现。本 PR 统一走 <code>sgl_kernel_npu.operators</code> 公共入口，让 kernel 注册表按当前 Ascend 代际挑实现，迁移了 <strong>168 个调用点、47 个生产文件</strong>，其中包括 arch22 MegaMoE 的逐专家 NZ 权重重排。行为上最实质的一处：A3/A5 上 dense eager MLA decode 现在完全按 <code>ASCEND_USE_FIA</code> 走，覆盖所有 query/KV 头比（含 4Q/1KV）；开启 FIA 时 BF16 走 FIA V1、A5 的 ModelSlim <code>Q_FP8_DYNAMIC_KV_FP8</code> 走 FIA V2，关闭则回落 <code>paged_attention_mla</code> 并由注册表检查设备支持。数字：Ascend A3、4 query head / 1 KV head、batch 2、KV 长 255 与 129、page 128 下，<code>forward_decode</code> 中位延迟 267.3→254.4 µs（−4.8%），P95 284.3→273.5 µs；两条路径过同一 FP32 参考校验，KV cache writer 都是 <code>auto</code>。代价是 4.8% 这种量级——但它是&quot;把算子路由统一&quot;的副产品，而不是专门调优。</p>
-<p><strong>看点</strong>：国产 NPU 的推理栈正在从&quot;逐个算子打补丁&quot;转向&quot;按代际注册&quot;，收益不大但可复现；这类统一化是后续自动选型的先决条件。</p>
+<p class="kan"><strong>看点</strong>：国产 NPU 的推理栈正在从&quot;逐个算子打补丁&quot;转向&quot;按代际注册&quot;，收益不大但可复现；这类统一化是后续自动选型的先决条件。</p>
 <hr>
 <h2 id="10-Cosmos-3-世界模型在-12-GB-消费卡上跑-720p：CPU-offload-原生-FP8，2-624-9s→2-235-7s">10. Cosmos 3 世界模型在 12 GB 消费卡上跑 720p：CPU offload + 原生 FP8，2,624.9s→2,235.7s</h2>
-<p><strong>来源</strong>：NVIDIA Developer Blog，2026-11-24
+<p><strong>来源</strong>：NVIDIA Developer Blog，2026-11-24 {.meta-row}
 原文：<a target="_blank" rel="noopener" href="https://developer.nvidia.com/blog/how-to-run-nvidia-cosmos-3-on-local-ai-devices-using-hugging-face-diffusers/">https://developer.nvidia.com/blog/how-to-run-nvidia-cosmos-3-on-local-ai-devices-using-hugging-face-diffusers/</a>
 备链：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/cosmos-framework">https://github.com/NVIDIA/cosmos-framework</a></p>
-<p><strong>方向</strong>：量化部署 · 世界模型</p>
+<p class="meta-row"><strong>方向</strong>：量化部署 · 世界模型</p>
 <p>Cosmos 3 Nano 是给物理 AI 做数据生成的世界基础模型。这次放出的 <code>diffusers-cpu-offloading</code> 包让它能落在<strong>只有 12 GB 显存</strong>的卡上：权重常驻系统内存，按需搬到 GPU，配合一份原生混合精度 FP8 checkpoint（首尾三层 W8A16、中间步 W8A8，attention 仍用 BF16 SDPA），把峰值显存压下来。实测 RTX 5070（12 GB，宿主约 128 GB 内存）跑 189 帧 720p T2V：BF16 2,624.9 s / 峰值 9.94 GiB，FP8 2,235.7 s / 9.16 GiB（−14.8% 时延、−7.8% 显存）；848×480 849.5→716.2 s，432×240 207.6→170.6 s。横向看同一 720p 工作负载：RTX 5080（16 GB）1,594.4 s，RTX 4090（24 GB）1,052.2 s，RTX 5090（32 GB）1,016.7 s——<strong>从 12 GB 到 32 GB 是 2.58× 的时延差</strong>，说明 offload 换来的可运行性，代价主要是 PCIe 往返。七种模态（T2V/I2V/V2V/带声/动作/Transfer/控制引导）在同一张 12 GB 卡上全部跑通，Action 模态 320×240 只需 50.8 s（BF16）/ 37.3 s（FP8）。</p>
-<p><strong>看点</strong>：世界模型的落地门槛正在从&quot;显存够不够&quot;变成&quot;offload 带宽够不够&quot;——这是车端与边缘侧做数据闭环时最先撞到的墙。</p>
+<p class="kan"><strong>看点</strong>：世界模型的落地门槛正在从&quot;显存够不够&quot;变成&quot;offload 带宽够不够&quot;——这是车端与边缘侧做数据闭环时最先撞到的墙。</p>
 <hr>
 <p><strong>今日一句话</strong>：这一天最值钱的三个数字都不在模型里——GC 开关拿回 39% 墙钟、量化通信在 64 token/GPU 处翻正、2-bit 权重折叠后省下 3.17× 显存，系统层的账比参数量的账更能兑现。</p>
 

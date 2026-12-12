@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  torchtitan 补上 MLPerf DeepSeek-V3 参考配置，顺带把&quot;梯度归约推到每步一次&quot;的显存账算清：峰值 157.6 → 244.4 GiB。 Megatron 让专家的 Muon 正交化单独走 layer sharding：Nemotron-4 规模下专家 NS 步 142.1 → 47.3 ms，dense 走 auto 也快了 13%。 DM">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-10T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T14:03:38.765Z">
+<meta property="article:modified_time" content="2026-12-12T15:09:15.205Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -333,7 +333,7 @@
 <li>具身侧出现两条&quot;算清账&quot;的进展：NablaEngine 的精确接触梯度前向快 5×、反向比一次前向还短；PAD-WAM 只在 58.9% 的动作块上做未来预测，推理 1.35×、成功率还高 5.3 个点。</li>
 </ul>
 </blockquote>
-<h2 id="本期总览">本期总览</h2>
+<h2 class="section-head" id="本期总览">本期总览</h2>
 <p>本期 10 条，无加刊。配比：训练框架 3（PyTorch 1 置顶 + Megatron 1 + 训练系统 1）、推理框架 1、算子 kernel 2、集合通信 1、存储与数据路径 1、智驾/具身 2。一手工程来源 4 条（torchtitan、Megatron-LM、FlashInfer 各 1，加 1 条 arXiv 系统论文），arXiv 6 条。</p>
 <p>三个判断：</p>
 <ol>
@@ -343,66 +343,66 @@
 </ol>
 <p>缺口：<strong>推理框架只有 1 条（配额 2）</strong>——当日 vLLM 的 26 条合并 PR 里 20 条是 Rust 前端脚手架、其余是 bugfix，无一条带独立实测的机制性改动；SGLang 当日的性能 PR 全在 AMD gfx950 路径上且未给可核对的逐 shape 表；因此只保留 UnifiedKV 一条最强的。<strong>算法/模型结构 0 条</strong>——当日没有同时满足&quot;热度/突破/落地信号&quot;且带参数量/成本类硬数字的候选，不凑。</p>
 <h2 id="1-把梯度归约推到每步一次：MLPerf-DeepSeek-V3-recipe-的显存账-157-6-→-244-4-GiB">1. 把梯度归约推到每步一次：MLPerf DeepSeek-V3 recipe 的显存账 157.6 → 244.4 GiB</h2>
-<p><strong>来源</strong>：pytorch/torchtitan #6668 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6668">https://github.com/pytorch/torchtitan/pull/6668</a></p>
-<p><strong>方向</strong>：训练框架 · PyTorch</p>
+<p class="meta-row"><strong>来源</strong>：pytorch/torchtitan #6668 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6668">https://github.com/pytorch/torchtitan/pull/6668</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch</p>
 <p>torchtitan 之前没有一份照抄外部参考配置的预训练 recipe，所以吞吐没法与 MLPerf 数字一一对照。这个 PR 加了 <code>torchtitan_recipes/perf_benchmark/pretrain.py</code>，照 MLPerf Training v6.1 的 <code>deepseekv3</code> 参考（256×GB300、GBS 15360、MBS 1、seq 4096、EP64）搭出 <code>deepseek_v3_671b_mlperf_256gpu</code>，并把参考里每一项都列了映射与偏差：参考是 TP1/PP4/CP1/EP64 + DP64，这份 recipe 换成 FSDP256 + EP64、无 PP（torchtitan 还不能带 PP 跑 MTP），每步 62,914,560 token、60 个微批、59 层 MoE（58 + MTP 层）、aux loss 0.01、MTP loss scale 0.1。真正有机制含量的是 <code>storage_sharding.defer_gradient_reduction</code>：梯度不在每个微批结束时归约，而是攒到步末做一次，把 NCCL 发射次数从 60 降到 1。代价立刻出现在显存上——单张 GB300 上用 fake PG 按 256 逻辑 rank 跑 2 步：每步一次归约峰值 244.4 GiB（88.3%），默认每微批归约 157.6 GiB（57.0%），差 86.8 GiB；fake PG 不计 NCCL 与 transport buffer，那部分还要再留约 32 GiB。边界写得很直白：这条 recipe 没在真卡上跑过、因此仍是 repo 里的 draft，真 OOM 就回退 <code>defer_gradient_reduction=False</code>；为了保住 MTP 放弃了参考的 PP4，还丢掉了 MLCommons 预热 checkpoint 与每步验证。</p>
-<p><strong>看点</strong>：这是&quot;归约频率&quot;这个旋钮少见的标价——在 256 卡规模，省下的 59 次 NCCL 发射要拿 87 GiB 峰值显存换，而这一步恰好决定 recipe 能不能落地。</p>
+<p class="kan"><strong>看点</strong>：这是&quot;归约频率&quot;这个旋钮少见的标价——在 256 卡规模，省下的 59 次 NCCL 发射要拿 87 GiB 峰值显存换，而这一步恰好决定 recipe 能不能落地。</p>
 <h2 id="2-Muon-让专家矩阵单独走-layer-sharding：NS-步从-142-1-降到-47-3-ms">2. Muon 让专家矩阵单独走 layer sharding：NS 步从 142.1 降到 47.3 ms</h2>
-<p><strong>来源</strong>：NVIDIA/Megatron-LM #6761 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/6761">https://github.com/NVIDIA/Megatron-LM/pull/6761</a></p>
-<p><strong>方向</strong>：训练框架 · Megatron</p>
+<p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM #6761 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/6761">https://github.com/NVIDIA/Megatron-LM/pull/6761</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · Megatron</p>
 <p>Muon 用 Newton-Schulz 迭代把动量正交化，NS 的成本取决于一次能攒多少矩阵一起算；Megatron 为此提供 <code>--muon-tp-mode</code> 的 duplicated / distributed / layer_sharded 三种取法，但它是全局开关：选了 layer_sharded 就替换掉所有 TP 权重的路径，<code>auto</code> 的逐权重选择对 dense 失效，而 #6664 又把专家权重硬编码成 duplicated。这个 PR 加了 <code>--muon-expert-tp-mode</code>（默认跟随 <code>--muon-tp-mode</code>），于是可以 dense 走 <code>auto</code> 的逐权重 duplicated/distributed 选择、专家走 layer sharding——把形状相同的几十个专家矩阵按 NS home 攒批。实测是 Nemotron-4 问题规模（12288 world、tp1/gtp64/ep64/etp1/egtp4、16 步 polar_express、步成本取最慢 rank）：dense（GTP）在 syrk off 时 121.8 → <code>auto</code> 106.4 ms（−12.6%）、syrk on 时 99.1 → 85.4 ms（−13.8%）；专家（EGTP）在 syrk off 时 duplicated 142.1 → layer_sharded 47.3 ms（3.0×）、syrk on 时 131.2 → 41.6 ms（3.15×），而 distributed 在专家上是 1901.2 / 1745.9 ms，比 duplicated 慢 13 倍——这也解释了为什么专家默认不能走 distributed。代价与边界：需要 <code>--use-distributed-optimizer</code>；数字是 NS 微基准而非端到端步时；改动落在 <code>optimizer_kernels</code> 确定性清单里的文件上，PR 因此申请 determinism-exempt（改动只是参数分桶，不发射 kernel），不豁免的话确定性覆盖率检查会拦。</p>
-<p><strong>看点</strong>：3 倍不是数学变快，而是把 MoE 的&quot;几十个同形状专家矩阵&quot;变成优化器的批量——结构重复性终于被优化器吃到了。</p>
+<p class="kan"><strong>看点</strong>：3 倍不是数学变快，而是把 MoE 的&quot;几十个同形状专家矩阵&quot;变成优化器的批量——结构重复性终于被优化器吃到了。</p>
 <h2 id="3-FSDP2-的-all-gather-不占-SM：256→1024-卡弱扩展-97-7-，对-TorchTitan-2-13×">3. FSDP2 的 all-gather 不占 SM：256→1024 卡弱扩展 97.7%，对 TorchTitan 2.13×</h2>
-<p><strong>来源</strong>：arXiv 2612.15224 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.15224">https://arxiv.org/abs/2612.15224</a></p>
-<p><strong>方向</strong>：训练框架 · 训练系统</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.15224 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.15224">https://arxiv.org/abs/2612.15224</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · 训练系统</p>
 <p>混合并行训练里通信只有两种下场：暴露在关键路径上，或者和计算抢 SM。DModel 选第三条：all-gather 做成 SM-free 预取，reduce-scatter 用低 SM 多缓冲，两者共享一个统一内存池，让通信既不在关键路径上、也不占计算资源；专家并行做成流水线 + megakernel，上下文并行按依赖异步推进，offload 感知争用并配合选择性激活重算。工程上把并行布局放到外部配置、自定义 kernel 走可配置 dispatcher，模型定义与后端优化解耦。数字：Nex N3-266B 上 256→1024 GPU 弱扩展 97.7%、强扩展 94.8%；744B 参数模型在 256 卡上跑 1M token 序列仍保留 8K 吞吐的 74.9%–85.6%；同规模对 TorchTitan 2.13–2.14×、对 Megatron-LM 2.58–2.64×；稳态 trace 计算流利用率 94.2%、暴露通信 0.79%。已用于 Nex N3-30B / N3-266B 预训练与 N2.6 后训练。代价：2.13× 对比的是 TorchTitan 的默认路径，摘要没给逐项消融，无法分离&quot;SM-free all-gather&quot;与&quot;megakernel EP&quot;各自的贡献；框架是 Nex 自建、未见开源，只能借鉴设计。</p>
-<p><strong>看点</strong>：0.79% 暴露通信的含义不是&quot;通信很快&quot;，而是&quot;通信不占 SM&quot;——在 Hopper/Blackwell 上这两件事的差别就是那 2 倍。</p>
+<p class="kan"><strong>看点</strong>：0.79% 暴露通信的含义不是&quot;通信很快&quot;，而是&quot;通信不占 SM&quot;——在 Hopper/Blackwell 上这两件事的差别就是那 2 倍。</p>
 <h2 id="4-把冷-KV-借给-prefill-侧的-HBM：SLO-下-goodput-1-49–1-77×">4. 把冷 KV 借给 prefill 侧的 HBM：SLO 下 goodput 1.49–1.77×</h2>
-<p><strong>来源</strong>：arXiv 2612.15197 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.15197">https://arxiv.org/abs/2612.15197</a></p>
-<p><strong>方向</strong>：推理框架 · 服务系统</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.15197 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.15197">https://arxiv.org/abs/2612.15197</a></p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · 服务系统</p>
 <p>PD 分离把阶段计算分开了，却把 KV 全留在 decode 侧 HBM。原生稀疏注意力降低了每步 KV 读，但完整 KV 历史必须常驻以供未来选择，于是 decode HBM 在算力饱和之前就先满了；现有两条路各有代价——data-parallel attention 避免 TP 复制 KV 但抬高计算与通信，host offload 把慢速 PCIe 搬上 decode 关键路径。UnifiedKV 的观察是两阶段的显存需求互补：prefill GPU 对活跃 prompt 用得很少，可以把前缀 cache 卸到 host DRAM，腾出的 HBM 存 decode KV，同节点内走 NVLink 取。实现上把配对的 prefill/decode 放进同一 NVLink 域，热页留 decode GPU、冷页池在 prefill HBM，计算仍分离；再配逐层 KV 块管理（解耦跨层分配与回收）、容量感知调度（协调常驻 decode KV 与突发 prefill 需求）、双粒度缓存 + 重叠的 NVLink Switch 取回 kernel（把远端抓取藏在本地注意力后面）。数字：三个前沿稀疏注意力 MoE 模型、长上下文 agent 负载下，SLO 约束 goodput 是纯 HBM vLLM 的 1.49–1.77×、是 host-offload 的 HiSparse 的 1.51–1.70×；SLO 更严时对 HiSparse 最高 5.30×。代价：必须成对部署在同一 NVLink 域，跨节点就退化为普通卸载；要改引擎的块管理与调度器，论文没给与开源引擎集成的实现开销。</p>
-<p><strong>看点</strong>：它把&quot;卸载&quot;从 PCIe 挪到 NVLink，同时不牺牲 prefill 算力——容量与延迟第一次不必二选一。</p>
+<p class="kan"><strong>看点</strong>：它把&quot;卸载&quot;从 PCIe 挪到 NVLink，同时不牺牲 prefill 算力——容量与延迟第一次不必二选一。</p>
 <h2 id="5-SM90-MegaMoE-的-dispatch-换成-PDL-push：FP8-EP8-时间最高-−24-3">5. SM90 MegaMoE 的 dispatch 换成 PDL push：FP8 EP8 时间最高 −24.3%</h2>
-<p><strong>来源</strong>：flashinfer-ai/flashinfer #10275 · 2026-12-10</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/10275">https://github.com/flashinfer-ai/flashinfer/pull/10275</a></p>
-<p><strong>方向</strong>：算子 kernel · MoE 专家并行</p>
+<p class="meta-row"><strong>来源</strong>：flashinfer-ai/flashinfer #10275 · 2026-12-10</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/10275">https://github.com/flashinfer-ai/flashinfer/pull/10275</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · MoE 专家并行</p>
 <p>MegaMoE 在 Hopper 上把 dispatch、专家 GEMM、combine 融进一个持久 kernel，token 按专家分发靠 pull（各 rank 拉自己需要的行）还是 push（发送方直接写目标 rank）。这个 PR 为单机 EP4/EP8 加了 PDL（programmatic dependent launch）push dispatch kernel，并在 <code>workload.py</code> 里按 H100/H200 建统一启发式在 push/pull 间选，覆盖 FP8 blockwise、FP8 per_tensor、BF16、MXFP4、NVFP4、INT4 六种精度；<code>FLASHINFER_MOE_EP_DISPATCH_MODE=auto|pull|push</code> 可强制，训练态、<code>deterministic=True</code>、单 rank、跨机 GIN、手动 knobs、<code>split_reduce_tail=True</code> 一律安全回退 pull。同一 PR 把 #10117/#10124 的 pull/host 优化补到 FP8 与 BF16（<code>launch_exe</code> 执行参数缓存、<code>direct_output</code>、16B 整行 FC2 store、单机 pull 协议、低密度窄 BF16 的 M=256/N=8/K=64 几何），跨机 EP16 的 NCCL GIN pull 加了按 pass 索引、批量 retire、预取的 InternodeTopkReduce，窄 EP16 形状选 CGA 1×1。数字（H200/H100 SXM，两轮反向 CUDA-event）：FP8 EP8 时间最高 −24.3%（H200）/−22.4%（H100）；MXFP4/NVFP4 最高 −19.9%/−21.8%；INT4 最高 −20.2%；BF16 单机 push 相对 pull −14.3%、H200 eager 端到端 −2.8%～−44.3%；全部对 pull 逐位一致（<code>rel_l2=0</code>），624 个单机点位 + 27 个跨机 EP16 用例通过、0 回退。代价：给的是各精度/配置的最优值，原文未附逐 shape 表，复现要靠仓库里的 tuner 测试；仅 SM90，SM100/103 走另一套实现；需要 CuTe DSL 4.8+/CUDA 13.x 且装 nvshmem4py。</p>
-<p><strong>看点</strong>：同一个持久 kernel 里换 dispatch 协议就省掉近四分之一时间，说明 MoE 的瓶颈还在 token 搬运，不在专家 GEMM。</p>
+<p class="kan"><strong>看点</strong>：同一个持久 kernel 里换 dispatch 协议就省掉近四分之一时间，说明 MoE 的瓶颈还在 token 搬运，不在专家 GEMM。</p>
 <h2 id="6-把保留块紧排的-block-sparse-MLP：H100-上-batch-1-decode-快-21–40">6. 把保留块紧排的 block-sparse MLP：H100 上 batch-1 decode 快 21–40%</h2>
-<p><strong>来源</strong>：arXiv 2612.12081 · 2026-12-07</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.12081">https://arxiv.org/abs/2612.12081</a></p>
-<p><strong>方向</strong>：算子 kernel · 稀疏 MLP</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.12081 · 2026-12-07</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.12081">https://arxiv.org/abs/2612.12081</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · 稀疏 MLP</p>
 <p>稀疏权重只有在&quot;不读零&quot;的时候才快。dense kernel 仍按全宽存、读、乘，所以剪枝后的模型跑得和原模型一样快。Spartan 是 Triton 写的 SwiGLU MLP block-sparse GEMM：把保留的块连续打包，让访存量随保留权重缩放；把 gate、up 与激活融进一次 launch。数字：A100/H100 对 dense cuBLAS，H100 在 50–80% MLP 稀疏下 batch-1 decode 吞吐 +21–40%、A100 +33–57%，显存最多减半；decode 上超过 NVIDIA 的 2:4 稀疏 kernel（cuSPARSELt），与等宽缩减的 dense MLP 持平；compute-bound 的 prefill 从 50% 稀疏起超过 dense（block size 128 最强），但仍落后等宽 MLP；在 Qwen3-1.7B 上做等预算 50% 精度恢复时，2:4 与整神经元剪枝都还更好。代价非常清楚：收益只在小 batch 的 decode 成立（访存受限），prefill 打不过直接缩宽度；它解决的是&quot;稀疏了跑不快&quot;，不解决&quot;稀疏了掉点&quot;。</p>
-<p><strong>看点</strong>：把&quot;稀疏不加速&quot;归因到 IO 而不是算力，再用打包让 IO 变成稀疏度的函数——这个归因比 kernel 本身更可复用。</p>
+<p class="kan"><strong>看点</strong>：把&quot;稀疏不加速&quot;归因到 IO 而不是算力，再用打包让 IO 变成稀疏度的函数——这个归因比 kernel 本身更可复用。</p>
 <h2 id="7-RL-换阶段时把通信缓冲的物理页还回去：回收-95-，端到端-2-49×">7. RL 换阶段时把通信缓冲的物理页还回去：回收 95%+，端到端 2.49×</h2>
-<p><strong>来源</strong>：arXiv 2612.14743 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14743">https://arxiv.org/abs/2612.14743</a></p>
-<p><strong>方向</strong>：集合通信 · RL 后训练</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.14743 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14743">https://arxiv.org/abs/2612.14743</a></p>
+<p class="meta-row"><strong>方向</strong>：集合通信 · RL 后训练</p>
 <p>colocated RL 后训练里 rollout 与 train 轮流占用同一批 GPU，两个阶段各自持有的 per-GPU 通信缓冲（对称内存那一类）在空闲阶段仍然常驻，几个 GB 起，直接吃掉本可以放 KV 或激活的空间。Clasp 做的是通信内存虚拟化：阶段切换时释放空闲缓冲的物理页，但保留地址与远端访问 key，恢复时地址不变、对端不需要重新握手；再把缓冲按 bulk 管理，压掉 offload/restore 的时间。对现有 RL 框架透明，不需要改训练代码。数字：多种负载设置下回收超过 95% 的空闲通信缓冲，端到端 RL 吞吐最高为代表基线的 2.49×。代价：2.49× 是&quot;最高&quot;值，原文未给逐负载曲线；前提是能按缓冲对象控制物理页（虚拟内存 + 对称内存 API），PD 分离部署下两个阶段不共享 GPU，收益会消失；restore 时要重新触碰页面，阶段切换过于频繁会摊薄。</p>
-<p><strong>看点</strong>：RL 的显存问题常被当成&quot;KV 不够&quot;，其实一半是通信库攥着的空闲缓冲——这部分以前没有框架愿意还。</p>
+<p class="kan"><strong>看点</strong>：RL 的显存问题常被当成&quot;KV 不够&quot;，其实一半是通信库攥着的空闲缓冲——这部分以前没有框架愿意还。</p>
 <h2 id="8-MoE-卸载里让专家搬运互相协调：decode-吞吐-1-18–2-95×">8. MoE 卸载里让专家搬运互相协调：decode 吞吐 1.18–2.95×</h2>
-<p><strong>来源</strong>：arXiv 2612.14885 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14885">https://arxiv.org/abs/2612.14885</a></p>
-<p><strong>方向</strong>：存储 / 数据路径 · MoE 权重卸载</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.14885 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14885">https://arxiv.org/abs/2612.14885</a></p>
+<p class="meta-row"><strong>方向</strong>：存储 / 数据路径 · MoE 权重卸载</p>
 <p>dense 模型靠加大 batch 摊薄权重搬运，MoE 反过来：batch 越大，一次激活的专家越多，可能超出 GPU 缓存，PCIe 传输也多到计算藏不住。Ferry 认为三个瓶颈不能分开修——缓存做得越好，可靠预取候选越少；传输越短，能塞进重叠窗的预取越多——所以协调三件事：lookahead cache 把衰减的访问历史与下一步预测合起来，留住近期高需求专家；window-aware prefetcher 在线测重叠窗口并据此调预取深度；expert transport pipeline 把无损压缩后的权重传输与 GPU 解压重叠，三者共享一个 GPU frame pool。数字：Switch-large-128、Qwen3-30B-A3B、Mixtral-8x7B，RTX 4090D 与 A40，batch 1–32：decode 吞吐是 vLLM / llama.cpp / DeepSpeed / MoE-Infinity / Diff-MoE 中最快基线的 1.18–2.95×，TTFT 相对最低延迟基线平均 −34.0%。代价：无损压缩只在权重本身可压时有效（专家权重随机性高则压缩比很低）；依赖活跃专家预测，冷启动与长尾路由会掉命中；只测单机 PCIe，没有 NVLink 或 HBM 直连场景。</p>
-<p><strong>看点</strong>：它明确承认&quot;缓存更好&quot;与&quot;传输更短&quot;互相抵消，所以必须同时调三者——多数 MoE 卸载工作只调其中一个，然后被另一个吃掉收益。</p>
+<p class="kan"><strong>看点</strong>：它明确承认&quot;缓存更好&quot;与&quot;传输更短&quot;互相抵消，所以必须同时调三者——多数 MoE 卸载工作只调其中一个，然后被另一个吃掉收益。</p>
 <h2 id="9-MuJoCo-软接触动力学的精确梯度：前向快-5×，反向比一次前向还短">9. MuJoCo 软接触动力学的精确梯度：前向快 5×，反向比一次前向还短</h2>
-<p><strong>来源</strong>：arXiv 2612.14423 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14423">https://arxiv.org/abs/2612.14423</a></p>
-<p><strong>方向</strong>：具身 · 可微仿真</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.14423 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14423">https://arxiv.org/abs/2612.14423</a></p>
+<p class="meta-row"><strong>方向</strong>：具身 · 可微仿真</p>
 <p>可微仿真的接触梯度一直不好用：算起来贵、常常对 smoothed 模型求而不是对仿真实际用的模型求、接触发生之前没有信息、硬接触转换处难穿过。NablaEngine 直接对 MuJoCo 的凸软接触动力学做：接触求解收敛后用隐式微分，碰撞几何按位重放保证前向与反向看到同一组接触，前向一个 warp 一个 world，整步伴随用一个 kernel 跑完；反向对状态、控制、物理参数都精确，MuJoCo 支持的模型不改就能跑。数字：humanoid benchmark、同 GPU 同 batch 到 4,096 world，前向约 5× MuJoCo Warp，反向耗时小于一次前向；动力学与 float64 MuJoCo 接近、梯度与 float64 有限差分一致；搬运方块规划 0.6 s 内达 90% 成功；单手重定向误差比最好的采样规划器低 17%；整机跟踪策略单卡 6 分钟内训完；把 humanoid 送上 0.86 m 平台 16/18 次（纯策略 0 次）；8 s 内辨识 40 个 humanoid 参数到 0.16% 误差。代价：只覆盖 MuJoCo 的凸软接触模型，其它接触模型不适用；&quot;反向短于前向&quot;是在这套 batch 尺寸下的结论，极端小 batch 未给；规划类结果依赖初值。</p>
-<p><strong>看点</strong>：仿真器一旦成为&quot;可训练的一层&quot;，策略训练与系统辨识都从小时级掉到分钟级——这是具身侧最像 infra 的进展。</p>
+<p class="kan"><strong>看点</strong>：仿真器一旦成为&quot;可训练的一层&quot;，策略训练与系统辨识都从小时级掉到分钟级——这是具身侧最像 infra 的进展。</p>
 <h2 id="10-世界动作模型学会-何时不用预测-：只在-58-9-的动作块上预测，推理-1-35×">10. 世界动作模型学会&quot;何时不用预测&quot;：只在 58.9% 的动作块上预测，推理 1.35×</h2>
-<p><strong>来源</strong>：arXiv 2612.14844 · 2026-12-09</p>
-<p><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14844">https://arxiv.org/abs/2612.14844</a></p>
-<p><strong>方向</strong>：具身 · 世界动作模型</p>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.14844 · 2026-12-09</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.14844">https://arxiv.org/abs/2612.14844</a></p>
+<p class="meta-row"><strong>方向</strong>：具身 · 世界动作模型</p>
 <p>WAM 通常把动作生成与未来预测绑在一起，但未来视频生成很贵，预测不准时还会往控制里灌错误信息。PAD 改为在共享 WAM 里学&quot;何时预测&quot;：一个轻量门控用当前状态特征，在冻结的预测分支与带可训练视觉/动作 adapter 的直接分支之间路由，路由发生在未来/动作去噪之前；门控与 adapter 用混合策略轨迹上的共享回报训练，并用预测分支做在线动作蒸馏来支撑直接控制。数字：LIBERO-Plus 上成功率 73.7% vs 总是预测的 Fast-WAM-IDM 68.4%，而预测只在 58.9% 的已执行 action chunk 上被调用，推理 1.35×；两个长程真机精密操作任务平均成功率 46.7%（含未见测试），比 Fast-WAM-IDM 高 32.3 个百分点。代价：门控是学出来的，需要混合策略数据与共享回报，换 backbone 要重训；省下的是预测分支的算力，不是动作头本身；成功率提升与加速同源于&quot;少预测&quot;，不能当作通用加速比外推。</p>
-<p><strong>看点</strong>：把&quot;推理时能否跳过计算&quot;变成策略的一部分——比在系统层做 early-exit 更彻底，因为跳过的决定本身是训练出来的。</p>
-<h2 id="今日一句话">今日一句话</h2>
+<p class="kan"><strong>看点</strong>：把&quot;推理时能否跳过计算&quot;变成策略的一部分——比在系统层做 early-exit 更彻底，因为跳过的决定本身是训练出来的。</p>
+<h2 class="section-head" id="今日一句话">今日一句话</h2>
 <p>今天没有大版本，但最硬的几个数字都指向同一件事：把资源占用变成可用工作量的函数——通信缓冲该还就还，冷 KV 该搬就搬，稀疏块该紧排就紧排。</p>
 
                 
