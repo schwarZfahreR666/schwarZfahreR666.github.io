@@ -1,0 +1,794 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.jpeg">
+  <link rel="icon" href="/img/favicon.jpeg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="schwarZfahreR">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="速览  SGLang 拉齐 NVIDIA&#x2F;AMD&#x2F;Intel&#x2F;Google&#x2F;Meta 等九家成立联盟并宣布 v1.0，推理引擎从”快几个点的项目”变成有治理的多硬件公共品。 PyTorch 把 legacy ProcessGroupNCCL 移出 OSS 代码树，2.15 说的”2.16 删除”开始真删；torchtitan 同时补上激活 offload。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Infra 日报 2026-11-23">
+<meta property="og:url" content="https://schwarzfahrer666.github.io/2026/11/23/ai-infra-daily-2026-11-23/index.html">
+<meta property="og:site_name" content="白嫖笔记">
+<meta property="og:description" content="速览  SGLang 拉齐 NVIDIA&#x2F;AMD&#x2F;Intel&#x2F;Google&#x2F;Meta 等九家成立联盟并宣布 v1.0，推理引擎从”快几个点的项目”变成有治理的多硬件公共品。 PyTorch 把 legacy ProcessGroupNCCL 移出 OSS 代码树，2.15 说的”2.16 删除”开始真删；torchtitan 同时补上激活 offload。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-11-23T13:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-12T13:43:00.767Z">
+<meta property="article:author" content="schwarZfahreR">
+<meta property="article:tag" content="AI Infra">
+<meta property="article:tag" content="日报">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>AI Infra 日报 2026-11-23 - 白嫖笔记</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"schwarzfahrer666.github.io","root":"/","version":"1.9.7","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":"zZD4dEz6UfSSKIFna0oqLh4D-gzGzoHsz","app_key":"lAoUB8QTCE6hxhyweLiMljPv","server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+  
+
+  
+    <!-- Google tag (gtag.js) -->
+    <script async>
+      if (!Fluid.ctx.dnt) {
+        Fluid.utils.createScript("https://www.googletagmanager.com/gtag/js?id=", function() {
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+          gtag('config', '');
+        });
+      }
+    </script>
+  
+
+  
+
+  
+
+  
+
+  
+    
+  
+
+
+
+  
+<meta name="generator" content="Hexo 7.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong class="navbar-title">白嫖笔记</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="AI Infra 日报 2026-11-23"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-11-23 21:30" pubdate>
+          2026年11月23日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          25 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="leancloud-page-views-container" class="post-meta" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="leancloud-page-views"></span> 次
+        </span>
+        
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">AI Infra 日报 2026-11-23</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月12日 晚上
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p><strong>速览</strong></p>
+<ol>
+<li>SGLang 拉齐 NVIDIA&#x2F;AMD&#x2F;Intel&#x2F;Google&#x2F;Meta 等九家成立联盟并宣布 v1.0，推理引擎从”快几个点的项目”变成有治理的多硬件公共品。</li>
+<li>PyTorch 把 legacy <code>ProcessGroupNCCL</code> 移出 OSS 代码树，2.15 说的”2.16 删除”开始真删；torchtitan 同时补上激活 offload。</li>
+<li>腾讯 Hy4 以 770B&#x2F;49B 激活 + 1M 上下文放权重，稀疏注意力用 indexer 每 token 只选 2048 个位置，幻觉率从 15.76% 砍到 5.45%。</li>
+</ol>
+</blockquote>
+<p>覆盖 11&#x2F;17–11&#x2F;23。本周主线是”边界重划”：推理栈在定治理、PyTorch 在砍旧后端、MoE 通信从”传得更省”走向”域该多大、warp 怎么分工”。</p>
+<span id="more"></span>
+
+<h2 id="01｜SGLang-v1-0-与九家联盟：推理引擎进入”有治理”阶段-｜推理框架"><a href="#01｜SGLang-v1-0-与九家联盟：推理引擎进入”有治理”阶段-｜推理框架" class="headerlink" title="01｜SGLang v1.0 与九家联盟：推理引擎进入”有治理”阶段 ｜推理框架"></a>01｜SGLang v1.0 与九家联盟：推理引擎进入”有治理”阶段 ｜推理框架</h2><p>LMSYS Org（SGLang Summit 回顾）· 11&#x2F;17<br>原文：<a target="_blank" rel="noopener" href="https://www.lmsys.org/blog/2026-11-17-sglang-summit-recap">https://www.lmsys.org/blog/2026-11-17-sglang-summit-recap</a></p>
+<p>首届 SGLang Summit（11&#x2F;12–13，旧金山）回顾中一次性放出四件事：<strong>SGLang Consortium 成立</strong>，创始成员九家——NVIDIA、AMD、Intel、Google、Meta、Thinking Machines Lab、Cloudflare、Modal、RadixArk；<strong>SGLang v1.0</strong> 定档；<strong>Miles v0.2</strong>（RL 后训练，已覆盖 NVIDIA GPU、AMD GPU 与 Google TPU，Trainium 待补）；<strong>SGLang-Neuron v0.1.0</strong>（AWS Trainium 公开预览，与 Annapurna Labs 共建）。治理上成员派技术代表、每年两轮 roadmap 会议，但<strong>代码接受权仍在 maintainer 手里</strong>——“有座位不等于有 merge 键”。v1.0 的重点不是新特性而是混合模型（多种状态共存）的统一显存管理、长 agent 历史的层级缓存、PD 分离，以及把配置错误和版本兼容性写清楚。LMSYS 称 agent 已产出多数合并 PR；Meta 把推理迁到 SGLang 后报告 <strong>2× 以上 GPU 节省</strong>，<strong>332 家组织</strong>在用，全球部署 <strong>40 万+ GPU</strong>。</p>
+<p><strong>看点</strong>：竞争维度从”吞吐高几个点”换成”硬件覆盖 + 治理可信度”，这是对 vLLM 最实质的压力。</p>
+<h2 id="02｜PyTorch：legacy-NCCL-后端正式移出-OSS，torchtitan-补上激活-offload-｜训练框架-集合通信"><a href="#02｜PyTorch：legacy-NCCL-后端正式移出-OSS，torchtitan-补上激活-offload-｜训练框架-集合通信" class="headerlink" title="02｜PyTorch：legacy NCCL 后端正式移出 OSS，torchtitan 补上激活 offload ｜训练框架 + 集合通信"></a>02｜PyTorch：legacy NCCL 后端正式移出 OSS，torchtitan 补上激活 offload ｜训练框架 + 集合通信</h2><p>pytorch&#x2F;pytorch、pytorch&#x2F;torchtitan 提交（当日 39 commits &#x2F; 17 PR）· 11&#x2F;20<br>原文：<a target="_blank" rel="noopener" href="https://github.com/pytorch/pytorch/pull/205374">https://github.com/pytorch/pytorch/pull/205374</a> <a target="_blank" rel="noopener" href="https://repojournal.com/showcase/pytorch/2026-11-20/activation-offloading-lands-in-torchtitan-dynamo-closes-a-c-slot-gap">https://repojournal.com/showcase/pytorch/2026-11-20/activation-offloading-lands-in-torchtitan-dynamo-closes-a-c-slot-gap</a></p>
+<p>三个方向性改动。① <code>[c10d]</code> 把 legacy <code>c10d::ProcessGroupNCCL</code> 移到 <code>torch/csrc/distributed/c10d/fb/</code>，<strong>OSS 构建直接剥离</strong>（内部 fbcode 靠 <code>-DUSE_C10D_NCCL_LEGACY</code> 保留），共享的 NCCL options 拆进 <code>NCCLCommon.&#123;hpp,cpp&#125;</code>，nccl2 不再 include legacy 头——这是 2.15 release note 里”2.16 删除 legacy 后端”的落地动作，靠 <code>TORCH_DIST_USE_NCCL2=0</code> 回滚的口子正在关闭。② torchtitan 新增 <strong>activation offloading API</strong>，挂在 <code>torch_remat</code> 的 saved-tensor hooks 上：pack&#x2F;unpack hook 在 remat checkpoint <strong>之前</strong>进入，所以 offloader 看到的正是 remat 为反向暂存的那批张量；可选 block 输入、remat 区内张量输出、saved-for-backward 三类，设计文档在 <code>distributed/ACTIVATION_OFFLOAD.md</code>。③ Kimi K3 &#x2F; Dist-MoE 栈把 KDA、GDN 的 attention metadata 注册进 pytree 并固定 CP 路由形状，让<strong>整步 CUDA Graph 可重放</strong>（此前卡在非张量叶子必须与捕获值一致）。</p>
+<p><strong>看点</strong>：升 2.16 前先把 <code>TORCH_DIST_USE_NCCL2</code> 相关依赖清干净，这次不是 deprecation 警告，是源码删除。</p>
+<h2 id="03｜Hy4：770B-49B-激活、1M-上下文，稀疏注意力每-token-只看-2048-个位置-｜模型结构"><a href="#03｜Hy4：770B-49B-激活、1M-上下文，稀疏注意力每-token-只看-2048-个位置-｜模型结构" class="headerlink" title="03｜Hy4：770B&#x2F;49B 激活、1M 上下文，稀疏注意力每 token 只看 2048 个位置 ｜模型结构"></a>03｜Hy4：770B&#x2F;49B 激活、1M 上下文，稀疏注意力每 token 只看 2048 个位置 ｜模型结构</h2><p>腾讯混元（Hugging Face &#x2F; GitHub）· 11&#x2F;20 放权重，11&#x2F;21 起大规模扩散<br>原文：<a target="_blank" rel="noopener" href="https://github.com/Tencent-Hunyuan/Hy4">https://github.com/Tencent-Hunyuan/Hy4</a> <a target="_blank" rel="noopener" href="https://huggingface.co/tencent/Hy4">https://huggingface.co/tencent/Hy4</a></p>
+<p>78 层主干，首层稠密 FFN、其余 <strong>77 层 MoE</strong>，每层 <strong>256 路由专家 + 1 共享专家</strong>，每 token 激活 top-8 加共享专家，激活 49B &#x2F; 总参 770B。<code>config.json</code> 里可核对的字段：<code>hidden_size 6144</code>、<code>num_attention_heads 64</code>、<code>kv_lora_rank 512</code>、<code>index_topk 2048</code>、<code>max_position_embeddings 1048576</code>（真 1,048,576，不是约数）。长上下文靠 <strong>Gated DeepSeek Sparse Attention + IndexCache</strong>：indexer 为每个 token 选出最相关的 <strong>2048 个位置</strong>，缓存跨层复用同一批索引，避免每层重扫全上下文；残差侧用 <strong>identity Hyper-Connections</strong> 拓宽层间通路。内置 <strong>3.3B DFly2 草稿模型</strong>，草稿层与主模型的稀疏注意力层对齐、共享 KV cache 与那 2048 个位置，因此投机解码的注意力开销与上下文长度<strong>无关</strong>、也不需要额外 KV 显存。视觉是 1.23B、40 层、patch 16×16 的动态分辨率 ViT。权重 BF16 约 1.54 TB &#x2F; FP8 约 770 GB，vLLM 与 SGLang day-0 支持；许可为 <strong>Tencent Hy License 1.0</strong>（非 OSI，MaaS 转售触发 $5000 万收入或 1 亿 MAU 门槛需单独授权）。自评 SimpleQA 57.2（Hy3 preview 26.4）、幻觉率 15.76%→5.45%，但 MBPP-plus 74.0 落后 DeepSeek-V4-Pro-Base 5.1 分。</p>
+<p><strong>看点</strong>：把”稀疏注意力 + 投机解码共享同一套索引”做成一个系统，这比单纯把上下文拉到 1M 更值得抄。</p>
+<h2 id="04｜Weave：MoE-megakernel-把通信-计算切分下沉到-warp-粒度-｜集合通信-算子-kernel"><a href="#04｜Weave：MoE-megakernel-把通信-计算切分下沉到-warp-粒度-｜集合通信-算子-kernel" class="headerlink" title="04｜Weave：MoE megakernel 把通信&#x2F;计算切分下沉到 warp 粒度 ｜集合通信 + 算子 kernel"></a>04｜Weave：MoE megakernel 把通信&#x2F;计算切分下沉到 warp 粒度 ｜集合通信 + 算子 kernel</h2><p>arXiv 2611.27765 · 11&#x2F;20<br>原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.27765">https://arxiv.org/abs/2611.27765</a></p>
+<p>EP 下每张卡的通信量与计算量随路由结果浮动，但已有 megakernel 要么在编译期固定资源划分（MegaMoE），要么只做到 SM 粒度的运行时自适应（mKernel）——整块 SM 让给通信，Tensor Core 就闲在那儿。Weave 做三层：<strong>空间调度</strong>同时在 SM 与 warp 粒度分配通信&#x2F;计算资源以匹配本卡负载；<strong>时间调度</strong>在执行过程中切换 warp 角色，层首层尾把所有 warp 都征用，并把 output scatter 交给已空闲的通信 warp；<strong>融合代价模型</strong>在 launch 时依据运行时路由统计为每张卡联合选两套调度。实测：EP8 对 DeepGEMM-MegaMoE，SM103 上 MoE 层 <strong>1.30× 几何均值、最高 1.97×</strong>，SM90 上 1.24×&#x2F;最高 1.72×；EP16 在 CDNA3 上比最快的 RCCL+AITER 基线 <strong>1.44× 几何均值、最高 2.87×</strong>，比 vLLM 快 1.67×。</p>
+<p><strong>看点</strong>：通信优化的新战场是”SM 内的 warp 时间片”，AMD 上收益比 NVIDIA 更大这件事本身值得注意。</p>
+<h2 id="05｜Scale-Up-Networking-综述：把”域该多大、带宽该多少”算成了硬指标-｜集合通信"><a href="#05｜Scale-Up-Networking-综述：把”域该多大、带宽该多少”算成了硬指标-｜集合通信" class="headerlink" title="05｜Scale-Up Networking 综述：把”域该多大、带宽该多少”算成了硬指标 ｜集合通信"></a>05｜Scale-Up Networking 综述：把”域该多大、带宽该多少”算成了硬指标 ｜集合通信</h2><p>arXiv 2611.26156（12 位作者，含 Kai Chen 组）· 11&#x2F;19<br>原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.26156">https://arxiv.org/abs/2611.26156</a></p>
+<p>这篇不提出新机制，而是从并行策略的关键路径反推 scale-up 织物的需求，给出可对账的数字：Llama 3.1 405B 的 TP8 ring AllReduce，单次激活张量约 <strong>268.4 MB</strong>，每卡注入约 <strong>469.8 MB</strong>，要在 2 ms 内完成需约 <strong>235 GB&#x2F;s</strong> 单向带宽，压到 1 ms 则需 <strong>470 GB&#x2F;s</strong>；PP 阶段边界同样一个 268.4 MB 张量，1–2 ms 内传完只需 134–268 GB&#x2F;s，<strong>比 TP 低一档</strong>。EP 场景（DeepSeek-V3，H&#x3D;7168、8&#x2F;256 专家、T&#x3D;512、BF16）dispatch 载荷约 <strong>58.7 MB</strong>、combine 相近，把 <strong>117.4 MB</strong> 通信压进 0.5–1 ms 需 <strong>117–235 GB&#x2F;s</strong>，跨 <strong>64 卡</strong> EP 组意味着 <strong>7.5–15 TB&#x2F;s</strong> 的端点聚合注入带宽。时延侧更狠：405B 有 126 层、每层 2 次串行集合通信，TPOT 目标 10–25 ms、暴露通信占比 ≤10%，单次集合通信的完成预算只剩 <strong>4–10 μs</strong>。据此得到的包络是”<strong>16–128 卡域（MoE 可达 1024）、100–500 GB&#x2F;s 单卡、4–10 μs 完成时延</strong>“，再用这套尺子横评 11 个织物家族（NVLink&#x2F;NVSwitch、Infinity Fabric、ICI、ICN、UB 2.0、SUE&#x2F;SUE-T、UALink、TTP&#x2F;TTPoE、EthLink、ESUN、ETH+）——SUE&#x2F;UALink&#x2F;EthLink 规范支持单层 1024 卡、Ironwood 到 9216 芯片、VR Ultra NVL576 走两层全互联。</p>
+<p><strong>看点</strong>：以后评估”要不要上 scale-up 域”不用再吵架构，直接按 100–500 GB&#x2F;s + 4–10 μs 对表。</p>
+<h2 id="06｜vLLM-MonoKernels：用-FlyDSL-把-decode-各段焊成常驻-kernel，AMD-上-1-20–2-26×-｜算子-kernel-推理框架"><a href="#06｜vLLM-MonoKernels：用-FlyDSL-把-decode-各段焊成常驻-kernel，AMD-上-1-20–2-26×-｜算子-kernel-推理框架" class="headerlink" title="06｜vLLM MonoKernels：用 FlyDSL 把 decode 各段焊成常驻 kernel，AMD 上 1.20–2.26× ｜算子 kernel + 推理框架"></a>06｜vLLM MonoKernels：用 FlyDSL 把 decode 各段焊成常驻 kernel，AMD 上 1.20–2.26× ｜算子 kernel + 推理框架</h2><p>vLLM Blog · 11&#x2F;18<br>原文：<a target="_blank" rel="noopener" href="https://vllm-project.github.io/2026/11/18/flydsl-monokernels.html">https://vllm-project.github.io/2026/11/18/flydsl-monokernels.html</a></p>
+<p>思路是把 decode 阶段一串有依赖的小 kernel 融成<strong>一次常驻 GPU launch</strong>（persistent kernel），从而吃掉 kernel 启动与中间结果的搬运开销——与 NVIDIA 侧 megakernel 同源，但走的是 AMD Instinct + <strong>FlyDSL</strong> 这条自研 DSL 路线。已合入 vLLM main，覆盖 5 个模型（DeepSeek-V4.1-Flash、DeepSeek-V4-Pro、MiniMax-M3、Kimi-K3、Muse Spark），通过 <code>--monokernel</code> 选择性开启。作者自测：<strong>concurrency&#x3D;1 时相对原版 vLLM 提速 1.20×–2.26×</strong>，并明确承认<strong>并发升高后增益收窄</strong>——这符合常驻 kernel 用空闲算力换延迟的本质。定位是低延迟 agentic decode，也是”非 NVIDIA 专属优化”的一次有效验证。</p>
+<p><strong>看点</strong>：单请求延迟这个被吞吐指标压了很久的维度，正在被 agent 场景重新抬回台面。</p>
+<h2 id="07｜LightningMoBA：动态路由-KV-centric-执行，128K-上下文比-FA3-快-2-56×-｜算子-kernel"><a href="#07｜LightningMoBA：动态路由-KV-centric-执行，128K-上下文比-FA3-快-2-56×-｜算子-kernel" class="headerlink" title="07｜LightningMoBA：动态路由 + KV -centric 执行，128K 上下文比 FA3 快 2.56× ｜算子 kernel"></a>07｜LightningMoBA：动态路由 + KV -centric 执行，128K 上下文比 FA3 快 2.56× ｜算子 kernel</h2><p>arXiv 2611.26268（Yingqi Shi 等）· 11&#x2F;19<br>原文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2611.26268">https://arxiv.org/abs/2611.26268</a></p>
+<p>MoBA 按 query 选 KV block，但 FlashMoBA 保留了固定 Top-k 预算与 query-centric 调度：固定预算无法适配不同分数分布，而按 query 区间划分所有权会让”多个区间选中同一列”时的 K&#x2F;V 复用碎掉。LightningMoBA 三处协同：<strong>动态路由</strong>对每 query 的 block 分数取阈值，直接产出变长稀疏元数据；<strong>KV-centric 所有权</strong>按（query head, KV block）列聚合被选中的行，把高扇出列切成有界任务并复用每个任务已加载的 KV tile；<strong>运行时分流水</strong>在 Hopper 上把规整的 K&#x2F;V 传输与不规整的 query gather 和 Tensor Core 计算重叠。五个 checkpoint、匹配 Top-16 保留率下，端到端生成 <strong>1.20–1.60×</strong>，同时 RULER 均值从 <strong>74.42 升到 75.28</strong>；128K 上下文最高 <strong>2.56× vs FA3</strong>；SM90 流水化单独贡献 2.53–2.65×。代价是粒度：Block-8 相比 Block-128 精度更好但延迟差 <strong>2.25–2.48×</strong>，且 32K 时稀疏 kernel 未必赢过全注意力。</p>
+<p><strong>看点</strong>：稀疏注意力的性能拐点被证明确实在 128K 一侧，32K 以下别急着换。</p>
+<h2 id="08｜Megatron-Core-v0-20-1：MoE-MLA-内核与-MFSDP-v2-的-EP-检查点补齐-｜训练框架"><a href="#08｜Megatron-Core-v0-20-1：MoE-MLA-内核与-MFSDP-v2-的-EP-检查点补齐-｜训练框架" class="headerlink" title="08｜Megatron Core v0.20.1：MoE&#x2F;MLA 内核与 MFSDP v2 的 EP 检查点补齐 ｜训练框架"></a>08｜Megatron Core v0.20.1：MoE&#x2F;MLA 内核与 MFSDP v2 的 EP 检查点补齐 ｜训练框架</h2><p>NVIDIA Megatron-LM Release · 11&#x2F;19<br>原文：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/releases">https://github.com/NVIDIA/Megatron-LM/releases</a></p>
+<p>0.20.1 是补丁版，动作集中在把 0.20 线的能力打齐：<strong>Megatron-FSDP v2 支持 EP 检查点</strong>、回填 <strong>MoK &#x2F; THD attention graphs &#x2F; DeepSeek-V4 FLOPs</strong>、<strong>融合 MLA KV RoPE + MXFP8 量化</strong>、MLA query RoPE 维度连续加载、embedding 梯度累进 <code>main_grad</code>，并把 Transformer Engine 推到 release_v2.21。真正值得记住的是 0.20 线累积的结构变化：<strong>Megatron-FSDP v2</strong> 接上 context&#x2F;expert&#x2F;pipeline&#x2F;混合 DP 分片（adapter 要求 TP&#x3D;1、expert TP&#x3D;1），且允许在 <strong>NVLink 域内&#x2F;域间用不同 ZeRO 级别</strong>、dense 段与 MoE 段分别配置；<strong>GTP</strong>（广义张量并行）支持可配 batch&#x2F;sequence 切分、可选 latent-projection 分片与 MTP；<strong>Fused GDN</strong> 把卷积、layout 变换、归一化、门控的预处理融进 TE；DeepSeek-V3 支持 <strong>NVFP4 训练</strong>（含 MTP 层量化）、1F1B A2A overlap 支持 FP4；MoE paged-stash 的 copy&#x2F;pop kernel 块大小可调后，fp8 [32768, 7168] 从 <strong>119 μs 降到 52 μs</strong>（约 3.8 TB&#x2F;s → 近 9.9 TB&#x2F;s）。</p>
+<p><strong>看点</strong>：PD 分片 + 域内域间不同 ZeRO，是”把 FSDP 当 MoE 训练正式方案”的信号，值得脱离 DeepSpeed 的团队重估。</p>
+<h2 id="09｜Inkling-2-Mini：循环层架构进-vLLM，decode-步时-1-51→3-85-ms、KV-容量腰斩-｜模型结构"><a href="#09｜Inkling-2-Mini：循环层架构进-vLLM，decode-步时-1-51→3-85-ms、KV-容量腰斩-｜模型结构" class="headerlink" title="09｜Inkling 2 Mini：循环层架构进 vLLM，decode 步时 1.51→3.85 ms、KV 容量腰斩 ｜模型结构"></a>09｜Inkling 2 Mini：循环层架构进 vLLM，decode 步时 1.51→3.85 ms、KV 容量腰斩 ｜模型结构</h2><p>vLLM Blog · 11&#x2F;20<br>原文：<a target="_blank" rel="noopener" href="https://vllm-project.github.io/2026/11/20/inkling2-mini.html">https://vllm-project.github.io/2026/11/20/inkling2-mini.html</a></p>
+<p>Thinking Machines 的 26B 总参 &#x2F; 3.5B 激活多模态 MoE，上下文到 1M；关键结构是<strong>第 6–17 层共享权重跑三遍</strong>（looped transformer）。vLLM 做了 day-0 支持，并给出罕见的老实数字：单张 GB200、batch&#x3D;1，decode 单步从单遍的 <strong>1.51 ms 涨到 3.85 ms</strong>（约 2.55×），KV 容量从单遍的 <strong>352K token 掉到 175K</strong>（per-pass 独立 cache）或 <strong>194K</strong>（三遍共享一份 cache）。llama.cpp 同日合并支持并放出官方 GGUF；vLLM recipe 解除 262,144 token 上限后，B200&#x2F;GB200&#x2F;B300&#x2F;GB300&#x2F;H200 在 TP1 下可服务 1,048,576 token，但 H100 与 DGX Spark 仍封顶 262K。</p>
+<p><strong>看点</strong>：循环层是”用算力换质量”，但账要记在 KV 预算上——显存规划得按 per-pass cache 算两遍。</p>
+<h2 id="10｜vLLM-RMSNorm-内核-32-位整数溢出：一次-launch-超-52-万-token-会读到别人的-hidden-state-｜算子-kernel（正确性）"><a href="#10｜vLLM-RMSNorm-内核-32-位整数溢出：一次-launch-超-52-万-token-会读到别人的-hidden-state-｜算子-kernel（正确性）" class="headerlink" title="10｜vLLM RMSNorm 内核 32 位整数溢出：一次 launch 超 52 万 token 会读到别人的 hidden state ｜算子 kernel（正确性）"></a>10｜vLLM RMSNorm 内核 32 位整数溢出：一次 launch 超 52 万 token 会读到别人的 hidden state ｜算子 kernel（正确性）</h2><p>vLLM PR #53131 · 11&#x2F;21 合并（8&#x2F;20 提交，挂起 3 个月）<br>原文：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/53131">https://github.com/vllm-project/vllm/pull/53131</a></p>
+<p>CUDA 的 <code>blockIdx.x</code> 是 32 位无符号，与 <code>hidden_size</code>&#x2F;stride 相乘后在 <strong>2³² 处回绕</strong>，导致某个 kernel block 的读写落到同一 batch 内<strong>其他用户</strong>的 hidden state 上。触发条件是 <code>hidden_size = 8192</code> 时单次 launch 超过约 <strong>524,288 token</strong>；修复方式是把 token 索引改成 <strong>int64</strong>，覆盖 <code>rms_norm</code>、FP8 layernorm-quant 系列、<code>moeSoftmax</code>、<code>moeSigmoid</code>、<code>moeTopK</code> 以及 AllSpark W8A16 GEMM。作者自评该 kernel 为 high risk，且已有 PoC 确认可利用；现实暴露面是<strong>大 batched-token 预算的多租户部署</strong>——vLLM 每个 engine step 默认最多 2048 token，远低于触发线，但把 batched-token 上限调高的场景会撞上。</p>
+<p><strong>看点</strong>：这是”性能调优顺手把安全边界拆了”的典型——32 位索引在 kernel 里普遍存在，值得自查一遍。</p>
+<hr>
+<p><strong>今日一句话</strong>：这周的进步都不是”更快”，而是把模糊的地方量化了——SGLang 把治理写清楚、PyTorch 把旧后端删掉、Scale-Up 综述把”多快才算够”算成 GB&#x2F;s 和 μs，剩下的事才好谈。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/AI-Infra/" class="print-no-link">#AI Infra</a>
+      
+        <a href="/tags/%E6%97%A5%E6%8A%A5/" class="print-no-link">#日报</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>AI Infra 日报 2026-11-23</div>
+      <div>https://schwarzfahrer666.github.io/2026/11/23/ai-infra-daily-2026-11-23/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>schwarZfahreR</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年11月23日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/11/24/ai-infra-daily-2026-11-24/" title="AI Infra 日报 2026-11-24">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">AI Infra 日报 2026-11-24</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/11/22/ai-infra-daily-2026-11-22/" title="AI Infra 日报 2026-11-22">
+                        <span class="hidden-mobile">AI Infra 日报 2026-11-22</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+  <div id="valine"></div>
+  <script type="text/javascript">
+    Fluid.utils.loadComments('#valine', function() {
+      Fluid.utils.createScript('https://lib.baomitu.com/valine/1.5.1/Valine.min.js', function() {
+        var options = Object.assign(
+          {"appId":"zZD4dEz6UfSSKIFna0oqLh4D-gzGzoHsz","appKey":"lAoUB8QTCE6hxhyweLiMljPv","path":"window.location.pathname","placeholder":null,"avatar":"retro","meta":["nick","mail","link"],"requiredFields":[],"pageSize":10,"lang":"zh-CN","highlight":false,"recordIP":false,"serverURLs":"","emojiCDN":null,"emojiMaps":null,"enableQQ":false},
+          {
+            el: "#valine",
+            path: window.location.pathname
+          }
+        )
+        new Valine(options);
+        Fluid.utils.waitElementVisible('#valine .vcontent', () => {
+          var imgSelector = '#valine .vcontent img:not(.vemoji)';
+          Fluid.plugins.imageCaption(imgSelector);
+          Fluid.plugins.fancyBox(imgSelector);
+        })
+      });
+    });
+  </script>
+  <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="leancloud-site-pv-container" style="display: none">
+        总访问量 
+        <span id="leancloud-site-pv"></span>
+         次
+      </span>
+    
+    
+      <span id="leancloud-site-uv-container" style="display: none">
+        总访客数 
+        <span id="leancloud-site-uv"></span>
+         人
+      </span>
+    
+    
+
+  
+</div>
+
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script defer src="/js/leancloud.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
