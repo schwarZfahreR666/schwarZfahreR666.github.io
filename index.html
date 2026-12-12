@@ -265,7 +265,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/12/ai-infra-daily-2026-12-12/" target="_self">
         <div>
-          速览  torchtitan 把 post-attention 残差加融进 ffn_norm 的归约核，默认对所有带这条缝的模型开启；代价是 zero-bubble 的 donated buffer 必须关掉（省一个 kernel、换掉一条编译优化）。 Transformer Engine 只改了一件事：grouped GEMM 的 alpha&#x2F;beta 从设备搬到 host 按值传，
+          速览  torchtitan 把 post-attention 残差加融进 ffn_norm 的归约核，默认对所有带这条缝的模型开启；代价是 zero-bubble 的 donated buffer 必须关掉（省一个 kernel、换掉一条编译优化）。 Transformer Engine 只改了一件事：grouped GEMM 的 alpha/beta 从设备搬到 host 按值传，cuBLA
         </div>
       </a>
 
@@ -391,7 +391,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/10/ai-infra-daily-2026-12-10/" target="_self">
         <div>
-          速览  torchtitan 补上 MLPerf DeepSeek-V3 参考配置，顺带把”梯度归约推到每步一次”的显存账算清：峰值 157.6 → 244.4 GiB。 Megatron 让专家的 Muon 正交化单独走 layer sharding：Nemotron-4 规模下专家 NS 步 142.1 → 47.3 ms，dense 走 auto 也快了 13%。 DModel 把 FSD
+          速览  torchtitan 补上 MLPerf DeepSeek-V3 参考配置，顺带把&quot;梯度归约推到每步一次&quot;的显存账算清：峰值 157.6 → 244.4 GiB。 Megatron 让专家的 Muon 正交化单独走 layer sharding：Nemotron-4 规模下专家 NS 步 142.1 → 47.3 ms，dense 走 auto 也快了 13%。 DM
         </div>
       </a>
 
@@ -454,7 +454,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/09/ai-infra-daily-2026-12-09/" target="_self">
         <div>
-          速览  torchtitan 把反向要用的激活按 128 元素一块存成 FP8：107M Llama 的 SwiGLU 输入 176 → 91 MiB&#x2F;块，Kimi K3 真实层宽 1345.9 → 694.0 MiB。 Megatron 给 FP32 主权重拷贝回 BF16 加了随机舍入：30B MoE RL 平均 reward 14.89 → 15.50，步时只多 0.1 s，但
+          速览  torchtitan 把反向要用的激活按 128 元素一块存成 FP8：107M Llama 的 SwiGLU 输入 176 → 91 MiB/块，Kimi K3 真实层宽 1345.9 → 694.0 MiB。 Megatron 给 FP32 主权重拷贝回 BF16 加了随机舍入：30B MoE RL 平均 reward 14.89 → 15.50，步时只多 0.1 s，但 KL 从
         </div>
       </a>
 
@@ -517,7 +517,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/08/ai-infra-daily-2026-12-08/" target="_self">
         <div>
-          速览  torchtitan 把 MoE 路由的 softmax+top-k+重归一化收成一个 Triton kernel：decode 23.0 → 8.8 µs（2.6×），Qwen3-30B-A3B 训练步时仅 −1.6%。 PD-Flow 把多模态训练里数据无关的异质 kernel 配成”共生对”，接进 Megatron-LM，H100 上 5 个 UMM 平均 1.26×、最高 1.5
+          速览  torchtitan 把 MoE 路由的 softmax+top-k+重归一化收成一个 Triton kernel：decode 23.0 → 8.8 µs（2.6×），Qwen3-30B-A3B 训练步时仅 −1.6%。 PD-Flow 把多模态训练里数据无关的异质 kernel 配成&quot;共生对&quot;，接进 Megatron-LM，H100 上 5 个 UMM 平均 1.
         </div>
       </a>
 
@@ -706,7 +706,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/05/ai-infra-daily-2026-12-05/" target="_self">
         <div>
-          速览  torchtitan 给 DistMuon 的 CPU offload 加了双槽预取流水，H800 上 Muon 更新 5.544→3.312 s、整步 −20.4%，且 loss&#x2F;梯度&#x2F;参数逐位不变。 NVIDIA 用 DCGM 两个默认字段替代 MFU：6144 张 GB200 上跑 30 天，与作业自报 MFU 平均差 1 个百分点、174 个作业相关性 0.9
+          速览  torchtitan 给 DistMuon 的 CPU offload 加了双槽预取流水，H800 上 Muon 更新 5.544→3.312 s、整步 −20.4%，且 loss/梯度/参数逐位不变。 NVIDIA 用 DCGM 两个默认字段替代 MFU：6144 张 GB200 上跑 30 天，与作业自报 MFU 平均差 1 个百分点、174 个作业相关性 0.98。 SGLang
         </div>
       </a>
 
@@ -769,7 +769,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/ai-infra-daily-2026-12-04/" target="_self">
         <div>
-          速览  torchtitan 把每步训练日志的 .item() 从”等优化器更新完”改成”排进队列、下一步再取”：64×GB300 上 2,122.2 → 2,158.7 tps（+1.7%），单卡 FakePG 对照在 log_freq=1 下稳定 1.027–1.029×，因为父提交每步记日志要白丢 1.8%。 Megatron 给 mHC（超连接）层接上 TE 与全迭代 CUDA grap
+          速览  torchtitan 把每步训练日志的 .item() 从&quot;等优化器更新完&quot;改成&quot;排进队列、下一步再取&quot;：64×GB300 上 2,122.2 → 2,158.7 tps（+1.7%），单卡 FakePG 对照在 log_freq=1 下稳定 1.027–1.029×，因为父提交每步记日志要白丢 1.8%。 Megatron 给 mHC（超连接）层
         </div>
       </a>
 
@@ -832,7 +832,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/03/ai-infra-daily-2026-12-03/" target="_self">
         <div>
-          速览  FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是”该不该 reshard”的判断，loss&#x2F;grad_norm 逐位不变。 Megatron 的 chec
+          速览  FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是&quot;该不该 reshard&quot;的判断，loss/grad_norm 逐位不变。 Megatron 的
         </div>
       </a>
 

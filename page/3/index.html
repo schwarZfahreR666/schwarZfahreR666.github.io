@@ -265,7 +265,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/22/ai-infra-daily-2026-11-22/" target="_self">
         <div>
-          速览  Qwen4-Max 用 GDN+QSA 混合注意力 + 4 分支门控残差，2.4T 规模全程 loss 无尖峰。 Together AI 删掉了自研 megakernel，证明默认 Inductor + CUDA Graphs 能拿 98% 性能，agent 编排再超 1.7×。 EchoMoE 只传残差增量，把 MoE 专家并行通信砍掉 58%——通信优化从”改拓扑”转向”改传什么”。
+          速览  Qwen4-Max 用 GDN+QSA 混合注意力 + 4 分支门控残差，2.4T 规模全程 loss 无尖峰。 Together AI 删掉了自研 megakernel，证明默认 Inductor + CUDA Graphs 能拿 98% 性能，agent 编排再超 1.7×。 EchoMoE 只传残差增量，把 MoE 专家并行通信砍掉 58%——通信优化从&quot;改拓扑&quot
         </div>
       </a>
 
@@ -328,7 +328,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2025/08/27/%E7%BC%96%E8%AF%91openwrt/" target="_self">
         <div>
-          0、编译固件直接使用docker最方便，dockerfile： 123456789101112131415161718192021222324252627282930FROM ubuntu:22.04ENV DEBIAN_FRONTEND=noninteractive TZ=Asia/Shanghai# 创建用户 openwrt 并设置密码（这里设置为 openwrt）RUN useradd -m
+          0、编译固件 直接使用docker最方便，dockerfile： 123456789101112131415161718192021222324252627282930FROM ubuntu:22.04ENV DEBIAN_FRONTEND=noninteractive TZ=Asia/Shanghai# 创建用户 openwrt 并设置密码（这里设置为 openwrt）RUN useradd -
         </div>
       </a>
 
@@ -361,7 +361,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
         <div>
-          〇、背景COW(copy on write)是一种常用的节约内存的手段：当要制作一个对象的副本时，先不做deep-copy，而是用某种方法使副本与原件共享存储，当其中一个对象要被修改时再做拷贝，可以认为是一种lazy的拷贝模式。PyTorch中的Tensor也实现了这个机制，只是截止2.4版本，还没有大规模应用。但了解一下这个特性，也会给我们对pytorch的开发优化提供新思路。 0x00、Ten
+          〇、背景 COW(copy on write)是一种常用的节约内存的手段：当要制作一个对象的副本时，先不做deep-copy，而是用某种方法使副本与原件共享存储，当其中一个对象要被修改时再做拷贝，可以认为是一种lazy的拷贝模式。PyTorch中的Tensor也实现了这个机制，只是截止2.4版本，还没有大规模应用。但了解一下这个特性，也会给我们对pytorch的开发优化提供新思路。 0x00、Te
         </div>
       </a>
 
@@ -422,7 +422,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
         <div>
-          学习源码的第一步，当然是编译了。无论是调试学习还是修改验证，编译都是必须迈过的坎儿。学习计算机这些年，对于这种大型项目的编译，我是比较怵的，搭个编译环境就已经很困难了，更不要提过程中的各种报错了。好在现在可以在docker中编译，环境崩了咱就推到重来，不至于重装系统了。 前期准备本文使用Lei Mao’s LOG BOOK中提供的docker file，编译的是GPU版本的pytorch 2.1.
+          学习源码的第一步，当然是编译了。无论是调试学习还是修改验证，编译都是必须迈过的坎儿。学习计算机这些年，对于这种大型项目的编译，我是比较怵的，搭个编译环境就已经很困难了，更不要提过程中的各种报错了。好在现在可以在docker中编译，环境崩了咱就推到重来，不至于重装系统了。 前期准备 本文使用Lei Mao’s LOG BOOK中提供的docker file，编译的是GPU版本的pytorch 2.1
         </div>
       </a>
 
@@ -483,7 +483,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
         <div>
-          0、零零零最近在看iperf3的源码，发现使用了TailQ作为维护不同协议结构的链表。想到之前在工作中使用tailQ还引发了一些bug，觉得有必要好好整理一下tailQ的相关细节。 TailQ是一个双向链表，虽然双向链表是一个比较基础的数据结构，但是TailQ的设计还是十分精巧的，既有相当灵活和泛用的使用场景，又不依赖于linux惯用的container_of宏获取节点数据，这个设计思路值得好好琢
+          0、零零零 最近在看iperf3的源码，发现使用了TailQ作为维护不同协议结构的链表。想到之前在工作中使用tailQ还引发了一些bug，觉得有必要好好整理一下tailQ的相关细节。 TailQ是一个双向链表，虽然双向链表是一个比较基础的数据结构，但是TailQ的设计还是十分精巧的，既有相当灵活和泛用的使用场景，又不依赖于linux惯用的container_of宏获取节点数据，这个设计思路值得好好
         </div>
       </a>
 

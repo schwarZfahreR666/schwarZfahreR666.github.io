@@ -265,7 +265,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/02/ai-infra-daily-2026-12-02/" target="_self">
         <div>
-          速览  GTP 的”一个权重一个调度槽”在 head&#x2F;MTP 上失效：256 卡上每轮 190 ms 暴露在 head 与 MTP 的 gather 里，按”每条链的使用清单”重新排 gather 与 RS 后降到 57.5 ms，TFLOP&#x2F;s +4.5~8.1%。 编译器侧的收益回到”区域边界”这种小地方：Flash-Next 每层两次门控激活落在 local_compi
+          速览  GTP 的&quot;一个权重一个调度槽&quot;在 head/MTP 上失效：256 卡上每轮 190 ms 暴露在 head 与 MTP 的 gather 里，按&quot;每条链的使用清单&quot;重新排 gather 与 RS 后降到 57.5 ms，TFLOP/s +4.5~8.1%。 编译器侧的收益回到&quot;区域边界&quot;这种小地方：Flash-Next 每层
         </div>
       </a>
 
@@ -328,7 +328,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/12/01/ai-infra-daily-2026-12-01/" target="_self">
         <div>
-          速览  最被忽视的训练开销是 Python GC：请求状态累积后 full GC 的 walk 成本线性上涨，万步内单段墙钟从 189s 涨到 316s，关掉 full GC 直接回到 159s。 量化通信有明确拐点：NVFP4 AlltoAll 在 1 token&#x2F;GPU 时反而比 BF16 慢 1.2 µs，到 2048 token&#x2F;GPU 时 EP8 dispatch
+          速览  最被忽视的训练开销是 Python GC：请求状态累积后 full GC 的 walk 成本线性上涨，万步内单段墙钟从 189s 涨到 316s，关掉 full GC 直接回到 159s。 量化通信有明确拐点：NVFP4 AlltoAll 在 1 token/GPU 时反而比 BF16 慢 1.2 µs，到 2048 token/GPU 时 EP8 dispatch 从 1911 µs
         </div>
       </a>
 
@@ -391,7 +391,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/30/ai-infra-daily-2026-11-30/" target="_self">
         <div>
-          速览  RL 训练与推理的”逐位一致”终于不必用吞吐换：Unimatch 用”消除非结合归约”让两端在各自并行度下算出同一份 bit，步时只差 0.98–1.04×。 同一条思路在工业栈上落地——Megatron 把 TP 前向归约顺序钉死，并按 lcm(local_tp, peer_tp) 自动推导分区，训练&#x2F;推理 TP 度数不同也能对齐。 CUDA 图捕获的瓶颈被证明是依赖边数而非
+          速览  RL 训练与推理的&quot;逐位一致&quot;终于不必用吞吐换：Unimatch 用&quot;消除非结合归约&quot;让两端在各自并行度下算出同一份 bit，步时只差 0.98–1.04×。 同一条思路在工业栈上落地——Megatron 把 TP 前向归约顺序钉死，并按 lcm(local_tp, peer_tp) 自动推导分区，训练/推理 TP 度数不同也能对齐。 CUDA 图
         </div>
       </a>
 
@@ -454,7 +454,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/29/ai-infra-daily-2026-11-29/" target="_self">
         <div>
-          速览  LoomFormer 把”注意力头读哪些头”变成每个 token 现算的查询：2.8B 在同样 300B token 上追平 Pythia-12B，只多付约 2% 前向 FLOPs，代价是训练墙钟慢 8–12%。 vLLM 在 SM100 上让 DeepSelect 直接吃 BF16 索引 logits、省掉 fp32 上采样，DeepSeek-V4.1-Flash 的 524K 前缀场
+          速览  LoomFormer 把&quot;注意力头读哪些头&quot;变成每个 token 现算的查询：2.8B 在同样 300B token 上追平 Pythia-12B，只多付约 2% 前向 FLOPs，代价是训练墙钟慢 8–12%。 vLLM 在 SM100 上让 DeepSelect 直接吃 BF16 索引 logits、省掉 fp32 上采样，DeepSeek-V4.1-Flash
         </div>
       </a>
 
@@ -517,7 +517,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/28/ai-infra-daily-2026-11-28/" target="_self">
         <div>
-          速览  美团开源 LongCat-2.0：1.6T 总参 &#x2F; 约 48B 激活，LongCat 稀疏注意力用流感知、跨层、层级三级索引把百万上下文压回可算范围，135B 参数投给与 MoE 正交的 N-gram Embedding；整条训练与大规模部署跑在 AI ASIC 超节点上，35 万亿 token 无回滚。 torchtitan 的 GlobalBalancer 证明长上下文训
+          速览  美团开源 LongCat-2.0：1.6T 总参 / 约 48B 激活，LongCat 稀疏注意力用流感知、跨层、层级三级索引把百万上下文压回可算范围，135B 参数投给与 MoE 正交的 N-gram Embedding；整条训练与大规模部署跑在 AI ASIC 超节点上，35 万亿 token 无回滚。 torchtitan 的 GlobalBalancer 证明长上下文训练的浪费藏
         </div>
       </a>
 
@@ -580,7 +580,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/27/ai-infra-daily-2026-11-27/" target="_self">
         <div>
-          速览  Gated DeltaNet-2 的长上下文训练崩溃被定位到算子几何而非数值精度：erase 的读写方向不对称导致非正规算子，方向增益跨 token 累积、无写入也指数增长；对称 erase 换回 O(√T) 上界，1.6B 模型 128K RULER 平均 +6.80 分。 投机解码开始”白嫖”目标模型：DFly2 让草稿层直接读目标层缓存的 KV 与该层 indexer 选中的位置，
+          速览  Gated DeltaNet-2 的长上下文训练崩溃被定位到算子几何而非数值精度：erase 的读写方向不对称导致非正规算子，方向增益跨 token 累积、无写入也指数增长；对称 erase 换回 O(√T) 上界，1.6B 模型 128K RULER 平均 +6.80 分。 投机解码开始&quot;白嫖&quot;目标模型：DFly2 让草稿层直接读目标层缓存的 KV 与该层 inde
         </div>
       </a>
 
@@ -643,7 +643,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/26/ai-infra-daily-2026-11-26/" target="_self">
         <div>
-          速览  Sber 开源 GigaChat 4（708B-A41B，3:1 Gated DeltaNet + MLA&#x2F;DSA，1M 上下文，MIT），Terminal-Bench 2.0 从 30.30% 跳到 71.26%。 LoopTitan 用对齐对照实验证明：循环复用参数本身几乎不带来收益，收益来自网络形状、残差缩放与 Muon——这直接质疑了本周 GLM-5.4 &#x2F;
+          速览  Sber 开源 GigaChat 4（708B-A41B，3:1 Gated DeltaNet + MLA/DSA，1M 上下文，MIT），Terminal-Bench 2.0 从 30.30% 跳到 71.26%。 LoopTitan 用对齐对照实验证明：循环复用参数本身几乎不带来收益，收益来自网络形状、残差缩放与 Muon——这直接质疑了本周 GLM-5.4 / Inkling 2
         </div>
       </a>
 
@@ -706,7 +706,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/25/ai-infra-daily-2026-11-25/" target="_self">
         <div>
-          速览  GTP 把参数 all-gather 从「每个 Transformer block 之前」下沉成「每个 GEMM 的一个可选输入」，内部 2T MoE 在 12,288 张 GB300 上跑到 13.0 EFLOP&#x2F;s、弱扩展效率 98%。 BRAID-MoE 不改并行、不加带宽，只把残差连接改成「梯子」并把路由提前一个 block，给 dispatch&#x2F;combin
+          速览  GTP 把参数 all-gather 从「每个 Transformer block 之前」下沉成「每个 GEMM 的一个可选输入」，内部 2T MoE 在 12,288 张 GB300 上跑到 13.0 EFLOP/s、弱扩展效率 98%。 BRAID-MoE 不改并行、不加带宽，只把残差连接改成「梯子」并把路由提前一个 block，给 dispatch/combine 腾出整块通信窗口
         </div>
       </a>
 
@@ -769,7 +769,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/24/ai-infra-daily-2026-11-24/" target="_self">
         <div>
-          速览  Z.ai 的 GLM-5.4 把 750B 基座的中间 28 层跑两遍，靠”KV 与 indexer 跨 loop 复用”撑住 1M 上下文，自称摸到 2T–3T 档。 百度 ERNIE 5.5 Flash 在 SGLang 上做到单请求 1074 tok&#x2F;s（4×SM100、BS&#x3D;1），10.5× 提速里最值钱的两招是代数变形而非手写 kernel。 中国电信 Xi
+          速览  Z.ai 的 GLM-5.4 把 750B 基座的中间 28 层跑两遍，靠&quot;KV 与 indexer 跨 loop 复用&quot;撑住 1M 上下文，自称摸到 2T–3T 档。 百度 ERNIE 5.5 Flash 在 SGLang 上做到单请求 1074 tok/s（4×SM100、BS=1），10.5× 提速里最值钱的两招是代数变形而非手写 kernel。 中国电信 Xi
         </div>
       </a>
 
@@ -832,7 +832,7 @@
       
       <a class="index-excerpt index-excerpt__noimg" href="/2026/11/23/ai-infra-daily-2026-11-23/" target="_self">
         <div>
-          速览  SGLang 拉齐 NVIDIA&#x2F;AMD&#x2F;Intel&#x2F;Google&#x2F;Meta 等九家成立联盟并宣布 v1.0，推理引擎从”快几个点的项目”变成有治理的多硬件公共品。 PyTorch 把 legacy ProcessGroupNCCL 移出 OSS 代码树，2.15 说的”2.16 删除”开始真删；torchtitan 同时补上激活 offload。
+          速览  SGLang 拉齐 NVIDIA/AMD/Intel/Google/Meta 等九家成立联盟并宣布 v1.0，推理引擎从&quot;快几个点的项目&quot;变成有治理的多硬件公共品。 PyTorch 把 legacy ProcessGroupNCCL 移出 OSS 代码树，2.15 说的&quot;2.16 删除&quot;开始真删；torchtitan 同时补上激活 offload。
         </div>
       </a>
 
