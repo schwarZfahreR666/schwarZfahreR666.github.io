@@ -1,22 +1,36 @@
 /* AI Infra 日报 — 排版增强
- * 只影响文章正文（.markdown-body），不改主题整体外观
+ * 颜色全部取 Fluid 的 CSS 变量，明暗模式自动适配；只影响正文（.markdown-body）
  */
+
+/* ---- 收窄左右留白：主题默认 .post-content 左右各 10%，过宽 ---- */
+.post-content {
+  padding-left: 2.2rem;
+  padding-right: 2.2rem;
+}
+
+@media (max-width: 768px) {
+  .post-content {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
 
 .markdown-body {
   font-size: 15.5px;
   line-height: 1.85;
   letter-spacing: 0.01em;
+  color: var(--post-text-color);
 }
 
-/* 速览引用块 → 卡片 */
+/* ---- 速览：极浅底 + 细左边线，不用实心蓝条 ---- */
 .markdown-body blockquote {
   margin: 20px 0 26px;
-  padding: 14px 18px 14px 16px;
-  background: #f5f8ff;
-  border: 1px solid #e2eaff;
-  border-left: 3px solid #3b6ef0;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--post-link-color) 5%, var(--board-bg-color));
+  border: 1px solid color-mix(in srgb, var(--line-color) 50%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--post-link-color) 35%, transparent);
   border-radius: 6px;
-  color: #374151;
+  color: var(--post-text-color);
   font-size: 14.5px;
   line-height: 1.8;
 }
@@ -33,59 +47,69 @@
   margin-bottom: 0;
 }
 
+/* 「速览」二字做成小标题感 */
+.markdown-body blockquote > p:first-child > strong {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--sec-text-color);
+}
+
 .markdown-body blockquote ul,
 .markdown-body blockquote ol {
   margin: 6px 0;
-  padding-left: 1.25em;
+  padding-left: 1.2em;
 }
 
 .markdown-body blockquote li {
   margin: 3px 0;
 }
 
-/* 条目标题：左侧色条 + 留白 */
+/* ---- 条目标题：2px 低饱和左条 ---- */
 .markdown-body h2 {
-  margin-top: 44px;
+  margin-top: 38px;
   margin-bottom: 10px;
-  padding-left: 12px;
-  border-left: 4px solid #3b6ef0;
-  font-size: 1.22em;
-  line-height: 1.5;
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--post-link-color) 28%, transparent);
+  font-size: 1.18em;
+  line-height: 1.55;
+  color: var(--post-heading-color);
 }
 
 .markdown-body h2:first-of-type {
-  margin-top: 28px;
+  margin-top: 26px;
 }
 
-/* 元信息行（**来源** / **原文** / **方向**）→ 小标签条 */
+/* ---- 元信息行（来源 / 原文 / 方向）：淡灰小标签 ---- */
 .markdown-body p:has(> strong:first-child) {
+  margin: 5px 0;
   font-size: 13.5px;
-  line-height: 1.9;
-  color: #6b7280;
-  margin: 4px 0;
+  line-height: 1.85;
+  color: var(--sec-text-color);
 }
 
 .markdown-body p:has(> strong:first-child) > strong {
   display: inline-block;
-  padding: 0 6px;
-  margin-right: 4px;
-  background: #eef2f9;
+  margin-right: 3px;
+  padding: 0 5px;
+  background: var(--inlinecode-bg-color);
   border-radius: 4px;
   font-weight: 500;
-  color: #41506b;
+  color: var(--sec-text-color);
 }
 
-/* 正文段落 */
+/* ---- 正文 ---- */
 .markdown-body p {
   margin: 12px 0;
 }
 
+/* 加粗只做轻微强调，不再压成纯黑 */
 .markdown-body strong {
-  color: #1f2937;
-  font-weight: 600;
+  font-weight: 500;
+  color: inherit;
 }
 
-/* 表格 */
+/* ---- 表格 ---- */
 .markdown-body table {
   width: 100%;
   margin: 20px 0;
@@ -94,49 +118,50 @@
 }
 
 .markdown-body table th {
-  background: #f2f5fa;
-  font-weight: 600;
+  background: color-mix(in srgb, var(--sec-text-color) 7%, var(--board-bg-color));
+  font-weight: 500;
 }
 
 .markdown-body table th,
 .markdown-body table td {
-  border: 1px solid #e4e8ef;
+  border: 1px solid color-mix(in srgb, var(--line-color) 55%, transparent);
   padding: 8px 12px;
   text-align: left;
 }
 
 .markdown-body table tr:nth-child(even) {
-  background: #fafbfd;
+  background: color-mix(in srgb, var(--sec-text-color) 3%, var(--board-bg-color));
 }
 
-/* 列表 */
+/* ---- 列表 ---- */
 .markdown-body ul,
 .markdown-body ol {
-  padding-left: 1.4em;
+  padding-left: 1.25em;
 }
 
 .markdown-body li {
   margin: 4px 0;
 }
 
-/* 链接 */
+/* ---- 链接：下划线更轻 ---- */
 .markdown-body a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--post-link-color) 45%, transparent);
 }
 
-/* 分隔线（条目之间） */
+/* ---- 分隔线 ---- */
 .markdown-body hr {
-  margin: 34px 0;
+  margin: 30px 0;
   border: none;
-  border-top: 1px solid #e8ebf0;
+  border-top: 1px solid color-mix(in srgb, var(--line-color) 45%, transparent);
 }
 
-/* 行内代码与代码块 */
+/* ---- 代码 ---- */
 .markdown-body code {
   padding: 1px 5px;
-  background: #f2f4f8;
+  background: var(--inlinecode-bg-color);
   border-radius: 4px;
   font-size: 0.9em;
 }
