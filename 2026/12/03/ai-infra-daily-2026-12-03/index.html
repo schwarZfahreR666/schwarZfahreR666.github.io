@@ -16,15 +16,15 @@
   <meta name="author" content="schwarZfahreR">
   <meta name="keywords" content="">
   
-    <meta name="description" content="速览  FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是&quot;该不该 reshard&quot;的判断，loss&#x2F;grad_norm 逐位不变。 Megatron 的">
+    <meta name="description" content="FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是“该…">
 <meta property="og:type" content="article">
 <meta property="og:title" content="AI Infra 日报 2026-12-03">
 <meta property="og:url" content="https://schwarzfahrer666.github.io/2026/12/03/ai-infra-daily-2026-12-03/index.html">
 <meta property="og:site_name" content="白嫖笔记">
-<meta property="og:description" content="速览  FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是&quot;该不该 reshard&quot;的判断，loss&#x2F;grad_norm 逐位不变。 Megatron 的">
+<meta property="og:description" content="FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是“该…">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-03T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T15:09:15.182Z">
+<meta property="article:modified_time" content="2026-12-12T15:14:19.126Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">

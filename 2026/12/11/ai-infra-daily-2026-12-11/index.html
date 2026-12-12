@@ -16,15 +16,15 @@
   <meta name="author" content="schwarZfahreR">
   <meta name="keywords" content="">
   
-    <meta name="description" content="速览  torchtitan 给 RL 的 generator 开了一个 max_num_seqs 覆盖口：A100 上按 rollout 推导出的 2048 序列会让 vLLM 在 CUDA graph 预热时申请 72 GiB KV，改成 256 只要 9 GiB。 Megatron 把不等长 all-gather 从 grouped NCCL broadcast 换成对称内存直写：1–64">
+    <meta name="description" content="torchtitan 给 RL 的 generator 开了一个 max_num_seqs 覆盖口：A100 上按 rollout 推导出的 2048 序列会让 vLLM 在 CUDA graph 预热时申请 72 GiB KV，改成 256 只要 9 GiB；Megatron…">
 <meta property="og:type" content="article">
 <meta property="og:title" content="AI Infra 日报 2026-12-11">
 <meta property="og:url" content="https://schwarzfahrer666.github.io/2026/12/11/ai-infra-daily-2026-12-11/index.html">
 <meta property="og:site_name" content="白嫖笔记">
-<meta property="og:description" content="速览  torchtitan 给 RL 的 generator 开了一个 max_num_seqs 覆盖口：A100 上按 rollout 推导出的 2048 序列会让 vLLM 在 CUDA graph 预热时申请 72 GiB KV，改成 256 只要 9 GiB。 Megatron 把不等长 all-gather 从 grouped NCCL broadcast 换成对称内存直写：1–64">
+<meta property="og:description" content="torchtitan 给 RL 的 generator 开了一个 max_num_seqs 覆盖口：A100 上按 rollout 推导出的 2048 序列会让 vLLM 在 CUDA graph 预热时申请 72 GiB KV，改成 256 只要 9 GiB；Megatron…">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-11T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T15:09:15.209Z">
+<meta property="article:modified_time" content="2026-12-12T15:14:19.155Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
