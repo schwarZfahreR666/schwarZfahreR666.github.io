@@ -5,12 +5,8 @@
 /* ---- 收窄左侧空列：主题原来是 2/12 的空 gutter，正文只占 8/12 ---- */
 @media (min-width: 992px) {
   /* 左侧空列整个去掉，只留一点边距 */
-  .container-fluid.nopadding-x > .row > .side-col.d-none.d-lg-block.col-lg-2:first-of-type {
+  .container-fluid.nopadding-x > .row > .side-col:first-child {
     display: none;
-  }
-
-  .container-fluid.nopadding-x > .row {
-    padding-left: 1.5rem;
   }
 
   /* 正文列 8 -> 10，右侧目录列保持 2 */
