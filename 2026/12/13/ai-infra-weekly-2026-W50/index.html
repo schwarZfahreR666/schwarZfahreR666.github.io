@@ -1,0 +1,856 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.jpeg">
+  <link rel="icon" href="/img/favicon.jpeg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="schwarZfahreR">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="这一周的主线是把决策权从策略层挪到机制层：KV 放哪层看加载时延预算、小页 prefill 交给 cuDNN、grouped GEMM 的 alpha&#x2F;beta 改 host 传值。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Infra 周报 2026-W50（12&#x2F;07–12&#x2F;13）">
+<meta property="og:url" content="https://schwarzfahrer666.github.io/2026/12/13/ai-infra-weekly-2026-W50/index.html">
+<meta property="og:site_name" content="白嫖笔记">
+<meta property="og:description" content="这一周的主线是把决策权从策略层挪到机制层：KV 放哪层看加载时延预算、小页 prefill 交给 cuDNN、grouped GEMM 的 alpha&#x2F;beta 改 host 传值。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-13T13:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-13T13:36:30.186Z">
+<meta property="article:author" content="schwarZfahreR">
+<meta property="article:tag" content="AI Infra">
+<meta property="article:tag" content="周报">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>AI Infra 周报 2026-W50（12/07–12/13） - 白嫖笔记</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/infra-daily.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"schwarzfahrer666.github.io","root":"/","version":"1.9.7","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":"zZD4dEz6UfSSKIFna0oqLh4D-gzGzoHsz","app_key":"lAoUB8QTCE6hxhyweLiMljPv","server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+  
+
+  
+    <!-- Google tag (gtag.js) -->
+    <script async>
+      if (!Fluid.ctx.dnt) {
+        Fluid.utils.createScript("https://www.googletagmanager.com/gtag/js?id=", function() {
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+          gtag('config', '');
+        });
+      }
+    </script>
+  
+
+  
+
+  
+
+  
+
+  
+    
+  
+
+
+
+  
+<meta name="generator" content="Hexo 7.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong class="navbar-title">白嫖笔记</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="AI Infra 周报 2026-W50（12/07–12/13）"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-13 21:00" pubdate>
+          2026年12月13日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.6k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          22 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="leancloud-page-views-container" class="post-meta" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="leancloud-page-views"></span> 次
+        </span>
+        
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">AI Infra 周报 2026-W50（12/07–12/13）</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月13日 晚上
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p>这一周的主线是&quot;<strong>把决策权从策略层挪到机制层</strong>&quot;：KV 放哪层不再看复用概率而看加载时延预算（BraidKV），小页 prefill 不再按页大小一律退回 fa2 而交给 cuDNN（FlashInfer），grouped GEMM 的 alpha/beta 从设备指针改 host 传值后 cuBLASLt 才肯特化（TE）。七期里最硬的几条改动，共同点是<strong>没有一行 kernel 代码，只是把底层库/硬件需要的条件还给它</strong>。</p>
+</blockquote>
+<span id="more"></span>
+<h2 id="训练框架-训练系统（25）">训练框架 / 训练系统（25）</h2>
+<ul>
+<li><strong>★ 12/07</strong> torchtitan #6029：DistMuon 的本地更新写成 Triton 内核，逐位一致但首次调用多付 5 秒（12/07）</li>
+<li><strong>12/07</strong> Megatron #10140：MFSDP 对称内存池不再按整块权重占位，8×B200 峰值降 23.7%（12/07）</li>
+<li><strong>★ 12/07</strong> torchtitan #6248：MTP 模型的 FSDP gather 顺序重排，每 forward 少一次整表 all-gather（12/07）</li>
+<li><strong>12/07</strong> torchtitan #6565：RoPE 的 q/k 旋转合成一次 launch，8k 训练每微批省 0.369 ms（12/07）</li>
+<li><strong>12/08</strong> torchtitan #6445：MoE 路由的 softmax+top-k+重归一化收成一个 Triton kernel，训练步时降 1.6%（12/08）</li>
+<li><strong>★ 12/08</strong> arXiv 2612.10676：多模态训练里数据无关的异质 kernel 配成&quot;共生对&quot;，Megatron-LM 上平均 1.26×（12/08）</li>
+<li><strong>★ 12/08</strong> torchtitan #6163：RL 的 RDMA microbatch 从 Monarch 迁到 NIXL，register 快 10.3×（12/08）</li>
+<li><strong>12/08</strong> torchtitan #6553：用 local_compile 把 indexer 打分与 KL loss 区域化，单次调用快 6×、峰值省 2 GiB（12/08）</li>
+<li><strong>★ 12/08</strong> torchtitan #6527：padding 路由掩码从两次 masked_fill 收成一个 kernel，decode 每步省 0.16 ms（12/08）</li>
+<li><strong>★ 12/09</strong> torchtitan #6449：反向激活按 128 元素一块存成 FP8，107M Llama 每块 176 → 91 MiB（12/09）</li>
+<li><strong>12/09</strong> Megatron #9418：FP32 主权重拷回 BF16 改用随机舍入，30B MoE RL 的 reward 抬了 0.61（12/09）</li>
+<li><strong>12/09</strong> arXiv 2612.12992：把 token dispatch 与 routing 解耦，细粒度 MoE 训练对 Megatron-Core 最高 2.00×（12/09）</li>
+<li><strong>12/09</strong> torchtitan #6597：关掉 Inductor 的逐点 autotune，动态 T 的训练前反向快 1.26–1.57×（12/09）</li>
+<li><strong>12/10</strong> torchtitan #6668：把梯度归约推到每步一次，MLPerf DeepSeek-V3 recipe 显存账 157.6 → 244.4 GiB（12/10）</li>
+<li><strong>★ 12/10</strong> Megatron #6761：Muon 让专家矩阵单独走 layer sharding，NS 步 142.1 → 47.3 ms（12/10）</li>
+<li><strong>★ 12/10</strong> arXiv 2612.15224：FSDP2 的 all-gather 不占 SM，256→1024 卡弱扩展 97.7%、对 TorchTitan 2.13×（12/10）</li>
+<li><strong>12/11</strong> torchtitan #6332：RL generator 的 CUDA graph 预热把 72 GiB KV 一次要光，一个覆盖口换回 9 GiB（12/11）</li>
+<li><strong>★ 12/11</strong> Megatron #10221：不等长 all-gather 换掉 NCCL broadcast，1–64 MiB 快 2.0–3.55×、1 GiB 后恒定 1.35 ms（12/11）</li>
+<li><strong>★ 12/11</strong> arXiv 2612.13720：MoE 前后向做成对称内存上的持久 kernel，8×H100 端到端步时 92.3 s → 39.3 s（12/11）</li>
+<li><strong>12/11</strong> arXiv 2612.15803：异步检查点做成形式化验证，每步都存、稠密模型吞吐只差 2%（12/11）</li>
+<li><strong>12/12</strong> torchtitan #5740：把残差加塞进 ffn_norm 的归约核，默认开启但要关掉 zero-bubble 的 donated buffer（12/12）</li>
+<li><strong>12/12</strong> TransformerEngine #3925：grouped GEMM 的 alpha/beta 从设备搬到 host，wgrad 累加快 13–18%（12/12）</li>
+<li><strong>12/13</strong> PyTorch Blog：TorchTitan 在 Vera Rubin NVL72 上把 816B 预训练跑出 4× 每卡吞吐，拆开是软件 2× + 硬件 2×（12/13）</li>
+<li><strong>12/13</strong> Megatron-Bridge #7275：整迭代 CUDA graph 进 Nemotron 3 Super 64 卡 MXFP8 recipe，638.4 TFLOPS/GPU、+18.8%（12/13）</li>
+<li><strong>12/13</strong> arXiv 2612.16055：把 rollout 里的稀疏模式录下来重放，长上下文 RL 端到端最高 2.64×（12/13）</li>
+</ul>
+<h2 id="推理框架与服务（13）">推理框架与服务（13）</h2>
+<ul>
+<li><strong>12/07</strong> vLLM #61644：给 XPU 上的 Qwen3.5 接残差序列并行，AG+GEMM 走对称内存融合（12/07）</li>
+<li><strong>12/07</strong> arXiv 2612.05223：实时世界模型 serving 换控制指令时原地回滚 KV，首块时间 −44%（12/07）</li>
+<li><strong>12/08</strong> vLLM #72238：Ergo 的延迟特化解码，bs1 每步 11.15 → 7.39 ms（12/08）</li>
+<li><strong>12/08</strong> SGLang #55373：SM120 上把 NVFP4 Marlin MoE 的 5 段合成 1 段，投机 verify 步时 +1.9~4.9%（12/08）</li>
+<li><strong>12/09</strong> vLLM #72950：GDN 的 chunked prefill 直接在 state cache 上原地跑，prefill 瞬时显存降到 1/5（12/09）</li>
+<li><strong>12/10</strong> arXiv 2612.15197：把冷 KV 借给 prefill 侧的 HBM，SLO 下 goodput 1.49–1.77×（12/10）</li>
+<li><strong>12/11</strong> vLLM #72980：给 Ergo 的 global 注意力层写专用解码 kernel，219K 上下文每层 57.5 → 26.6 µs（12/11）</li>
+<li><strong>★ 12/11</strong> SGLang #50120：把 Ulysses 的两次 all-to-all 塞进注意力的空档，视频扩散去噪 6.6–9.6%（12/11）</li>
+<li><strong>12/11</strong> arXiv 2612.16457：扩缩容的权重传输按 SLO 让路，联合达成率最高 1.58×（12/11）</li>
+<li><strong>12/12</strong> vLLM #73712：MoE LoRA 去掉 thread-0 串行建 mask，TEP4 4×GB200 TTFT −4.6~−6.3%（12/12）</li>
+<li><strong>12/12</strong> arXiv 2612.16928：DualCol TP 让 MoE 的 up/down 都按列切，HY4 FP4 decode e2e 1.11×（12/12）</li>
+<li><strong>12/13</strong> SGLang #54709：去掉 MoE LoRA expand 的 1.75 GiB 中间缓冲，prefill 2.0–2.12×、显存 −1792 MiB（12/13）</li>
+<li><strong>12/13</strong> vLLM #73101：grouped CuTeDSL 接管 Hopper decode，GLM-5.3-Flash 端到端吞吐 +4.2%（12/13）</li>
+</ul>
+<h2 id="算子-kernel-编译器（11）">算子 kernel / 编译器（11）</h2>
+<ul>
+<li><strong>12/07</strong> FlashInfer #10075：MegaMOE 的 BF16×MXFP8 拆成四级流水，DSV4 Pro 降到 0.75×（12/07）</li>
+<li><strong>12/07</strong> SGLang #53727：昇腾 A3 上把 GMM1、SwiGLU、INT8 量化合成一个算子，W8A8 吞吐 +44%~70%（12/07）</li>
+<li><strong>12/08</strong> FlashInfer #10414：小批量大专家档的路由 kernel 消掉寄存器 spill，T=1 时 2.09×（12/08）</li>
+<li><strong>12/09</strong> FlashInfer #10581：MLA 解码的 BF16 sink 走单 split 直写，B200 92 个 shape 几何均值 1.39×（12/09）</li>
+<li><strong>12/09</strong> SGLang #55234：稀疏 prefill 的块选择从通用路径拆出来，单层几何均值 7.1×（12/09）</li>
+<li><strong>12/10</strong> FlashInfer #10275：SM90 MegaMoE 的 dispatch 换成 PDL push，FP8 EP8 时间最高 −24.3%（12/10）</li>
+<li><strong>12/10</strong> arXiv 2612.12081：把保留块紧排的 block-sparse MLP，H100 上 batch-1 decode 快 21–40%（12/10）</li>
+<li><strong>★ 12/11</strong> arXiv 2612.16414：把 GEMM、通信、归一化收进一个 mega kernel，端到端吞吐 1.31×、调优时间缩 153×（12/11）</li>
+<li><strong>12/12</strong> FlashInfer #10757：cuDNN 的 split-KV 计划&quot;选了却不切分&quot;，ragged prefill 单步 6.5×（12/12）</li>
+<li><strong>12/12</strong> SGLang #57474：打了 mask 的层也能每 key tile 只解一次，360K 上下文 318 → 157 µs（12/12）</li>
+<li><strong>12/13</strong> FlashInfer #10778：小页 paged prefill 放开给 cuDNN，B300 上 1.27–4.70×、page 16 恰好持平（12/13）</li>
+</ul>
+<h2 id="集合通信-网络-存储（12）">集合通信 / 网络 / 存储（12）</h2>
+<ul>
+<li><strong>★ 12/07</strong> Megatron #9742：decode 的 7 个 TP/MoE 边界内核开 PDL，Nano 的 TPOT 降 1.7%（12/07）</li>
+<li><strong>12/08</strong> arXiv 2612.06664：rank 谁说了算——显式 placement 被静默改写，128 die 上步时差 12.3%（12/08）</li>
+<li><strong>12/08</strong> arXiv 2612.09588：3T 级模型的 KV 放进 SSD，对 Janus 吞吐 1.5–1.8×、每 token 延迟 −48–52%（12/08）</li>
+<li><strong>12/09</strong> arXiv 2612.13607：把 KV handoff 与前缀复用搬进机架级 CXL 共享内存，TTFT 平均低 2.6×（12/09）</li>
+<li><strong>12/09</strong> arXiv 2612.10012：把求解器状态整体放近节点闪存，容量 21.8×、速度留 96%（12/09）</li>
+<li><strong>12/10</strong> arXiv 2612.14743：RL 换阶段时把通信缓冲的物理页还回去，回收 95%+、端到端 2.49×（12/10）</li>
+<li><strong>12/10</strong> arXiv 2612.14885：MoE 卸载里让专家搬运互相协调，decode 吞吐 1.18–2.95×（12/10）</li>
+<li><strong>12/11</strong> arXiv 2612.16465：专用通信 SM + 两步握手，MoE 解码层延迟最多降 29.1%、线上 TPOT 降 10.8–11.7%（12/11）</li>
+<li><strong>12/12</strong> arXiv 2612.17020：跨站训练的瓶颈排序被颠倒，砍带宽的伤害是加延迟的 30 倍（12/12）</li>
+<li><strong>12/12</strong> arXiv 2612.16987：OOC GNN 训练按盘的带宽画像切 NVMe 命令，epoch 时间最多 −73.8%（12/12）</li>
+<li><strong>12/13</strong> arXiv 2612.16196：KV 该放哪层不看复用概率而看加载时延预算，GPU 停顿最多 −90.7%、TTFT 1.1–5.9×（12/13）</li>
+<li><strong>12/13</strong> arXiv 2612.16382：折叠成同构 shape + 光交换细粒度重构，4096 XPU 上利用率 2–3×（12/13）</li>
+</ul>
+<h2 id="具身-智驾-非-LLM（13）">具身 / 智驾 / 非 LLM（13）</h2>
+<ul>
+<li><strong>12/07</strong> arXiv 2612.07734：9.54M 参数的工业操作策略，Jetson 上 14.2 ms 出 50 个动作（12/07）</li>
+<li><strong>12/07</strong> arXiv 2612.06920：LLM 直接控制电机的瓶颈是时钟不是知识，冻结时间能骑、实时骑不了（12/07）</li>
+<li><strong>12/08</strong> arXiv 2612.08979：交互式世界模型的 serving，每会话吞吐最多 1.57×、p95 动作延迟降 1.2–1.4×（12/08）</li>
+<li><strong>12/08</strong> arXiv 2612.10255：异步推理的执行长度按延迟配，成功率差斜率降 85%、一张卡服务 2× 机器人（12/08）</li>
+<li><strong>12/09</strong> arXiv 2612.13518：把 VLM 驾驶程序编译成&quot;每帧必须做什么&quot;，轨迹新鲜率 3% → 49–63%（12/09）</li>
+<li><strong>12/09</strong> arXiv 2612.12146：用学出来的接触模型替掉 MPM 粒子，人形沙地行走策略训练快 60×（12/09）</li>
+<li><strong>12/10</strong> arXiv 2612.14423：MuJoCo 软接触动力学的精确梯度，前向快 5×、反向比一次前向还短（12/10）</li>
+<li><strong>12/10</strong> arXiv 2612.14844：世界动作模型学会&quot;何时不用预测&quot;，只在 58.9% 的动作块上预测、推理 1.35×（12/10）</li>
+<li><strong>12/11</strong> arXiv 2612.17132：用世界模型预测执行时刻的画面，VLA 端到端时延 4.18 s → 31.3 ms（12/11）</li>
+<li><strong>12/12</strong> arXiv 2612.16126：Live Imitation 让梯度步与干预采集并发，7/9 任务 17–40 min 达 88–100%（12/12）</li>
+<li><strong>12/12</strong> arXiv 2612.16385：改 265 个参数换 58 个百分点，用 LLM agent 在权重空间修驾驶策略（12/12）</li>
+<li><strong>12/13</strong> arXiv 2612.16584：一台真机 + 仿真并行，异步采集把真机吞吐拉到 2.54×、三任务成功率 94–100%（12/13）</li>
+<li><strong>12/13</strong> arXiv 2612.16925：稀疏注意力省电的账——eager 下 51–61%，buffered 执行只剩 2.3–3.1%（12/13）</li>
+</ul>
+<h2 id="跨条目观察">跨条目观察</h2>
+<ol>
+<li><strong>&quot;整迭代成图&quot;的增量在变小，但覆盖面在扩大</strong>。12-04 把 mHC 塞进 CUDA graph 换来 +65.5%，到本周 12-13 的 Megatron-Bridge 把整整一个迭代（fwd+bwd+optimizer+NCCL-EP）捕获成图，收益是 +18.8%——单点收益降了，但适用面从&quot;某个子层&quot;扩到&quot;B200/B300 × MXFP8/NVFP4 四套 recipe&quot;。这条曲线的形状说明：launch 与 host 侧的红利快被吃完了，下一步要动的是<strong>图里的通信本身</strong>（#10221 的对称内存 all-gather、GC-ECO 的专用通信 SM 都是同一方向）。</li>
+<li><strong>缓存与放置的判据集体从&quot;概率&quot;换到&quot;时延/带宽&quot;</strong>。BraidKV 用加载预算替掉复用概率，12-09 用机架级 CXL 共享内存做 KV handoff，12-10 把冷 KV 借给 prefill 的 HBM，12-07 的 MFSDP 池不再按整块权重占位。四条都在说同一件事：<strong>容量已经不是约束，&quot;这条数据多快必须到&quot;才是</strong>。这也解释了为什么本周&quot;存储&quot;条目开始出现 SLO/预算这类词，而不是命中率。</li>
+<li><strong>后端选择与参数传递，比 kernel 实现更值钱</strong>。FlashInfer 小页 4.70×（只改了一行准入条件）、cuDNN 的 split-KV&quot;选了却不切分&quot;6.5×、TE 把 alpha/beta 从设备搬到 host 13–18%。三条没有一行 CUDA，共同点是&quot;让底层库看到它需要的条件&quot;。反过来说，<strong>没有 profiler 说明&quot;库走了哪条特化路径&quot;，就很难判断自己缺的是 kernel 还是前置条件</strong>。</li>
+<li><strong>数值等价性成了统一的第二价格</strong>。残差融合改了 sum-of-squares 的归约顺序、TE 允许 1 ulp 的求和差异、FP8 激活分块让验证基准整体重跑——本周有三条提速改动都把&quot;golden 要重生成&quot;写进了代价栏。这个趋势对团队的实际影响是：<strong>性能 PR 的 review 需要同时看 loss 曲线会不会漂</strong>。</li>
+<li><strong>具身/智驾的数字单位变了</strong>。本周具身条目里，报&quot;样本效率&quot;的少了，报&quot;墙钟/成功率/执行时间&quot;的多了：ASRC 报 17–40 分钟到 88–100%、Live Imitation 报上电到能用、DriveSurgeon 报&quot;改 265 个参数换 58 个百分点&quot;。这说明这个方向开始按&quot;可部署性&quot;竞争，而不是按&quot;训练效率&quot;竞争——对 infra 的诉求也跟着从&quot;更快训练&quot;转向&quot;更快迭代 + 更稳上线&quot;。</li>
+</ol>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/AI-Infra/" class="print-no-link">#AI Infra</a>
+      
+        <a href="/tags/%E5%91%A8%E6%8A%A5/" class="print-no-link">#周报</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>AI Infra 周报 2026-W50（12/07–12/13）</div>
+      <div>https://schwarzfahrer666.github.io/2026/12/13/ai-infra-weekly-2026-W50/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>schwarZfahreR</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月13日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/13/ai-infra-daily-2026-12-13/" title="AI Infra 日报 2026-12-13">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">AI Infra 日报 2026-12-13</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/12/ai-infra-daily-2026-12-12/" title="AI Infra 日报 2026-12-12">
+                        <span class="hidden-mobile">AI Infra 日报 2026-12-12</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+  <div id="valine"></div>
+  <script type="text/javascript">
+    Fluid.utils.loadComments('#valine', function() {
+      Fluid.utils.createScript('https://lib.baomitu.com/valine/1.5.1/Valine.min.js', function() {
+        var options = Object.assign(
+          {"appId":"zZD4dEz6UfSSKIFna0oqLh4D-gzGzoHsz","appKey":"lAoUB8QTCE6hxhyweLiMljPv","path":"window.location.pathname","placeholder":null,"avatar":"retro","meta":["nick","mail","link"],"requiredFields":[],"pageSize":10,"lang":"zh-CN","highlight":false,"recordIP":false,"serverURLs":"","emojiCDN":null,"emojiMaps":null,"enableQQ":false},
+          {
+            el: "#valine",
+            path: window.location.pathname
+          }
+        )
+        new Valine(options);
+        Fluid.utils.waitElementVisible('#valine .vcontent', () => {
+          var imgSelector = '#valine .vcontent img:not(.vemoji)';
+          Fluid.plugins.imageCaption(imgSelector);
+          Fluid.plugins.fancyBox(imgSelector);
+        })
+      });
+    });
+  </script>
+  <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="leancloud-site-pv-container" style="display: none">
+        总访问量 
+        <span id="leancloud-site-pv"></span>
+         次
+      </span>
+    
+    
+      <span id="leancloud-site-uv-container" style="display: none">
+        总访客数 
+        <span id="leancloud-site-uv"></span>
+         人
+      </span>
+    
+    
+
+  
+</div>
+
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script defer src="/js/leancloud.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
