@@ -24,7 +24,7 @@
 <meta property="og:description" content="TorchTitan 在 Vera Rubin NVL72 上把 Muse Spark Open 的 816B 预训练跑出 4× 每卡吞吐（MXFP8，BF16 约 3×），拆开是“GB300 上软件优化 2× + 换到 VR 再加 2×“；但优化组的专家路由是 force-b…">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-13T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-13T13:35:37.622Z">
+<meta property="article:modified_time" content="2026-12-13T13:36:52.290Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -343,6 +343,7 @@
 <li><strong>省电这件事，执行方式比算法更能决定结论</strong>。循环注意力那条：窗口把 eager 能耗砍掉 51.2%/60.8%，同一实验换成 buffered-saved 执行只剩 2.3%/3.1%，V100 上 session 间变异就有 13.9%。任何&quot;稀疏注意力省 X% 能耗&quot;的说法，不写清执行策略都不可用。</li>
 </ol>
 <p>缺口：<strong>算子 kernel 只有 1 条</strong>（配额 2）——当日除 FlashInfer 外，SGLang 与 vLLM 的 kernel 改动各被本仓库另一条占用（同仓库单期 1 条），Triton/CUTLASS 侧无带实测的合并，不凑。<strong>算法/模型结构严格意义上 0 条</strong>——本期第 10 条是&quot;模型结构 × 训练能耗&quot;的测量研究，不是新结构，按&quot;重大算法需热度/突破/落地信号&quot;的标准它不够格进算法位，放在这里是因为它给了一个可复用的方法论结论。<strong>训练系统 4 条略超配额</strong>（配额 3），原因是当日推理与 kernel 侧合格素材偏少，把 RL 训练系统与具身训练补进来；已在条目里标明各自方向。<strong>未加刊</strong>：PyTorch/Megatron 生态当日只有 2 条合格素材，远不到加刊线。</p>
+<span id="more"></span>
 <h2 id="1-816B-预训练在单机柜上快-4×：拆开是-软件-2×-硬件-2×">1. 816B 预训练在单机柜上快 4×：拆开是&quot;软件 2× + 硬件 2×&quot;</h2>
 <p class="meta-row"><strong>来源</strong>：PyTorch Blog（Meta + NVIDIA）· 2026-12-10</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://pytorch.org/blog/meta-and-nvidia-accelerate-a-muse-spark-open-pretraining-workload-4x-on-vera-rubin-nvl72-with-torchtitan/">https://pytorch.org/blog/meta-and-nvidia-accelerate-a-muse-spark-open-pretraining-workload-4x-on-vera-rubin-nvl72-with-torchtitan/</a></p>
