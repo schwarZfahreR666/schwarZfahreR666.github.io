@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  RL 训练与推理的&quot;逐位一致&quot;终于不必用吞吐换：Unimatch 用&quot;消除非结合归约&quot;让两端在各自并行度下算出同一份 bit，步时只差 0.98–1.04×。 同一条思路在工业栈上落地——Megatron 把 TP 前向归约顺序钉死，并按 lcm(local_tp, peer_tp) 自动推导分区，训练&#x2F;推理 TP 度数不同也能对齐。 CUDA 图">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-11-30T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T15:09:15.173Z">
+<meta property="article:modified_time" content="2026-12-12T15:14:25.404Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">

@@ -227,3 +227,36 @@
   border-left: none;
   border-radius: 6px;
 }
+
+/* ---- 首页按分类分组：每类 2 条 ---- */
+.index-cat {
+  margin-bottom: 1.75rem;
+}
+
+.index-cat-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 1.75rem 0 0.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line-color) 70%, transparent);
+}
+
+.index-cat-head > a:first-child {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.index-cat-count {
+  font-size: 0.8rem;
+  color: var(--sec-text-color);
+}
+
+.index-cat-more {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--sec-text-color);
+  text-decoration: none;
+}

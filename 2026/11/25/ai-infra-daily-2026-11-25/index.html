@@ -24,7 +24,7 @@
 <meta property="og:description" content="速览  GTP 把参数 all-gather 从「每个 Transformer block 之前」下沉成「每个 GEMM 的一个可选输入」，内部 2T MoE 在 12,288 张 GB300 上跑到 13.0 EFLOP&#x2F;s、弱扩展效率 98%。 BRAID-MoE 不改并行、不加带宽，只把残差连接改成「梯子」并把路由提前一个 block，给 dispatch&#x2F;combine 腾出整块通信窗口">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-11-25T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T15:09:15.157Z">
+<meta property="article:modified_time" content="2026-12-12T15:14:25.403Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">

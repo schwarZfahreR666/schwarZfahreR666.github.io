@@ -251,37 +251,46 @@
                 
 
 
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/24/ai-infra-daily-2026-11-24/" target="_self">
-          AI Infra 日报 2026-11-24
-        </a>
-      </h2>
 
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/24/ai-infra-daily-2026-11-24/" target="_self">
-        <div>
-          速览  Z.ai 的 GLM-5.4 把 750B 基座的中间 28 层跑两遍，靠&quot;KV 与 indexer 跨 loop 复用&quot;撑住 1M 上下文，自称摸到 2T–3T 档。 百度 ERNIE 5.5 Flash 在 SGLang 上做到单请求 1074 tok/s（4×SM100、BS=1），10.5× 提速里最值钱的两招是代数变形而非手写 kernel。 中国电信 Xi
-        </div>
-      </a>
 
-      <div class="index-btm post-metas">
+  <div class="index-cat">
+    <div class="index-cat-head">
+      <a href="/categories/infra-daily/">infra-daily</a>
+      <span class="index-cat-count">23</span>
+      <a class="index-cat-more" href="/categories/infra-daily/">查看全部 ›</a>
+    </div>
+    
+      <div class="row mx-auto index-card">
         
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-24 21:30" pubdate>
-              2026-11-24
-            </time>
-          </div>
         
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2026/12/13/ai-infra-daily-2026-12-13/" target="_self">
+              AI Infra 日报 2026-12-13
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2026/12/13/ai-infra-daily-2026-12-13/" target="_self">
+            <div>
+              TorchTitan 在 Vera Rubin NVL72 上把 Muse Spark Open 的 816B 预训练跑出 4× 每卡吞吐（MXFP8，BF16 约 3×），拆开是“GB300 上软件优化 2× + 换到 VR 再加 2×“；但优化组的专家路由是 force-b…
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2026-12-13 21:30" pubdate>
+                  2026-12-13
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -298,53 +307,53 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/AI-Infra/">#AI Infra</a>
+                
+                  <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/23/ai-infra-daily-2026-11-23/" target="_self">
-          AI Infra 日报 2026-11-23
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/23/ai-infra-daily-2026-11-23/" target="_self">
-        <div>
-          速览  SGLang 拉齐 NVIDIA/AMD/Intel/Google/Meta 等九家成立联盟并宣布 v1.0，推理引擎从&quot;快几个点的项目&quot;变成有治理的多硬件公共品。 PyTorch 把 legacy ProcessGroupNCCL 移出 OSS 代码树，2.15 说的&quot;2.16 删除&quot;开始真删；torchtitan 同时补上激活 offload。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-23 21:30" pubdate>
-              2026-11-23
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2026/12/13/ai-infra-weekly-2026-W50/" target="_self">
+              AI Infra 周报 2026-W50（12/07–12/13）
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2026/12/13/ai-infra-weekly-2026-W50/" target="_self">
+            <div>
+              这一周的主线是把决策权从策略层挪到机制层：KV 放哪层看加载时延预算、小页 prefill 交给 cuDNN、grouped GEMM 的 alpha/beta 改 host 传值。
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2026-12-13 21:00" pubdate>
+                  2026-12-13
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -361,149 +370,62 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/AI-Infra/">#AI Infra</a>
+                
+                  <a href="/tags/%E5%91%A8%E6%8A%A5/">#周报</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
+    
   </div>
 
-  <div class="row mx-auto index-card">
+  <div class="index-cat">
+    <div class="index-cat-head">
+      <a href="/categories/Machine-Learning/">Machine_Learning</a>
+      <span class="index-cat-count">2</span>
+      <a class="index-cat-more" href="/categories/Machine-Learning/">查看全部 ›</a>
+    </div>
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/22/ai-infra-daily-2026-11-22/" target="_self">
-          AI Infra 日报 2026-11-22
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/22/ai-infra-daily-2026-11-22/" target="_self">
-        <div>
-          速览  Qwen4-Max 用 GDN+QSA 混合注意力 + 4 分支门控残差，2.4T 规模全程 loss 无尖峰。 Together AI 删掉了自研 megakernel，证明默认 Inductor + CUDA Graphs 能拿 98% 性能，agent 编排再超 1.7×。 EchoMoE 只传残差增量，把 MoE 专家并行通信砍掉 58%——通信优化从&quot;改拓扑&quot
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-22 21:30" pubdate>
-              2026-11-22
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
+              PyTorch源码阅读:Tensor的COW机制
+            </a>
+          </h2>
 
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
-  
-  
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
+            <div>
+              〇、背景 COW(copy on write)是一种常用的节约内存的手段：当要制作一个对象的副本时，先不做deep-copy，而是用某种方法使副本与原件共享存储，当其中一个对象要被修改时再做拷贝，可以认为是一种lazy的拷贝模式。PyTorch中的Tensor也实现了这个机制，只是截止2.4版本，还没有大规模应用。但了解一下这个特性，也会给我们对pytorch的开发优化提供新思路。 0x00、Te
+            </div>
+          </a>
 
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
+          <div class="index-btm post-metas">
             
-              <a href="/tags/AI-Infra/">#AI Infra</a>
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2025-02-12 20:23" pubdate>
+                  2025-02-12
+                </time>
+              </div>
             
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
             
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2025/08/27/%E7%BC%96%E8%AF%91openwrt/" target="_self">
-          编译openwrt
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2025/08/27/%E7%BC%96%E8%AF%91openwrt/" target="_self">
-        <div>
-          0、编译固件 直接使用docker最方便，dockerfile： 123456789101112131415161718192021222324252627282930FROM ubuntu:22.04ENV DEBIAN_FRONTEND=noninteractive TZ=Asia/Shanghai# 创建用户 openwrt 并设置密码（这里设置为 openwrt）RUN useradd -
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2025-08-27 00:28" pubdate>
-              2025-08-27
-            </time>
-          </div>
-        
-        
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
-          PyTorch源码阅读:Tensor的COW机制
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
-        <div>
-          〇、背景 COW(copy on write)是一种常用的节约内存的手段：当要制作一个对象的副本时，先不做deep-copy，而是用某种方法使副本与原件共享存储，当其中一个对象要被修改时再做拷贝，可以认为是一种lazy的拷贝模式。PyTorch中的Tensor也实现了这个机制，只是截止2.4版本，还没有大规模应用。但了解一下这个特性，也会给我们对pytorch的开发优化提供新思路。 0x00、Te
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2025-02-12 20:23" pubdate>
-              2025-02-12
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -520,51 +442,51 @@
   
 </span>
 
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
+              </div>
             
-              <a href="/tags/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#PyTorch源码学习</a>
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#PyTorch源码学习</a>
+                
+              </div>
             
           </div>
-        
+        </article>
       </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
-          PyTorch源码学习：源码编译
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
-        <div>
-          学习源码的第一步，当然是编译了。无论是调试学习还是修改验证，编译都是必须迈过的坎儿。学习计算机这些年，对于这种大型项目的编译，我是比较怵的，搭个编译环境就已经很困难了，更不要提过程中的各种报错了。好在现在可以在docker中编译，环境崩了咱就推到重来，不至于重装系统了。 前期准备 本文使用Lei Mao’s LOG BOOK中提供的docker file，编译的是GPU版本的pytorch 2.1
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2024-06-16 13:41" pubdate>
-              2024-06-16
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
+              PyTorch源码学习：源码编译
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
+            <div>
+              学习源码的第一步，当然是编译了。无论是调试学习还是修改验证，编译都是必须迈过的坎儿。学习计算机这些年，对于这种大型项目的编译，我是比较怵的，搭个编译环境就已经很困难了，更不要提过程中的各种报错了。好在现在可以在docker中编译，环境崩了咱就推到重来，不至于重装系统了。 前期准备 本文使用Lei Mao’s LOG BOOK中提供的docker file，编译的是GPU版本的pytorch 2.1
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2024-06-16 13:41" pubdate>
+                  2024-06-16
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -581,51 +503,60 @@
   
 </span>
 
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
+              </div>
             
-              <a href="/tags/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#PyTorch源码学习</a>
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#PyTorch源码学习</a>
+                
+              </div>
             
           </div>
-        
+        </article>
       </div>
-    </article>
+    
   </div>
 
-  <div class="row mx-auto index-card">
+  <div class="index-cat">
+    <div class="index-cat-head">
+      <a href="/categories/source-learning/">source_learning</a>
+      <span class="index-cat-count">1</span>
+      <a class="index-cat-more" href="/categories/source-learning/">查看全部 ›</a>
+    </div>
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
-          TailQ链表队列
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
-        <div>
-          0、零零零 最近在看iperf3的源码，发现使用了TailQ作为维护不同协议结构的链表。想到之前在工作中使用tailQ还引发了一些bug，觉得有必要好好整理一下tailQ的相关细节。 TailQ是一个双向链表，虽然双向链表是一个比较基础的数据结构，但是TailQ的设计还是十分精巧的，既有相当灵活和泛用的使用场景，又不依赖于linux惯用的container_of宏获取节点数据，这个设计思路值得好好
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2024-03-24 14:18" pubdate>
-              2024-03-24
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
+              TailQ链表队列
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
+            <div>
+              0、零零零 最近在看iperf3的源码，发现使用了TailQ作为维护不同协议结构的链表。想到之前在工作中使用tailQ还引发了一些bug，觉得有必要好好整理一下tailQ的相关细节。 TailQ是一个双向链表，虽然双向链表是一个比较基础的数据结构，但是TailQ的设计还是十分精巧的，既有相当灵活和泛用的使用场景，又不依赖于linux惯用的container_of宏获取节点数据，这个设计思路值得好好
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2024-03-24 14:18" pubdate>
+                  2024-03-24
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -642,61 +573,21 @@
   
 </span>
 
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
+              </div>
             
-              <a href="/tags/iperf%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#iperf源码学习</a>
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/iperf%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#iperf源码学习</a>
+                
+              </div>
             
           </div>
-        
+        </article>
       </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2024/03/08/%E7%AC%AC%E4%B8%80%E7%AB%A0/" target="_self">
-          第一章
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2024/03/08/%E7%AC%AC%E4%B8%80%E7%AB%A0/" target="_self">
-        <div>
-          第一篇博文，就贴一张图吧！
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2024-03-08 21:23" pubdate>
-              2024-03-08
-            </time>
-          </div>
-        
-        
-        
-      </div>
-    </article>
   </div>
-
-
-
-  <nav aria-label="navigation">
-    <span class="pagination" id="pagination">
-      <a class="extend prev" rel="prev" href="/page/2/#board"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><a class="page-number" href="/page/2/#board">2</a><span class="page-number current">3</span>
-    </span>
-  </nav>
-
 
 
               </div>

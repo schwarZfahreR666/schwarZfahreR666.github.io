@@ -251,37 +251,46 @@
                 
 
 
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/04/ai-infra-daily-2026-12-04/" target="_self">
-          AI Infra 日报 2026-12-04
-        </a>
-      </h2>
 
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/ai-infra-daily-2026-12-04/" target="_self">
-        <div>
-          torchtitan 把每步训练日志的 .item 从“等优化器更新完“改成“排进队列、下一步再取“：64×GB300 上 2,122.2 → 2,158.7 tps（+1.7%），单卡 FakePG 对照在 log_freq=1 下稳定 1.027–1.029×，因为父提交每…
-        </div>
-      </a>
 
-      <div class="index-btm post-metas">
+  <div class="index-cat">
+    <div class="index-cat-head">
+      <a href="/categories/infra-daily/">infra-daily</a>
+      <span class="index-cat-count">23</span>
+      <a class="index-cat-more" href="/categories/infra-daily/">查看全部 ›</a>
+    </div>
+    
+      <div class="row mx-auto index-card">
         
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-04 21:30" pubdate>
-              2026-12-04
-            </time>
-          </div>
         
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2026/12/13/ai-infra-daily-2026-12-13/" target="_self">
+              AI Infra 日报 2026-12-13
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2026/12/13/ai-infra-daily-2026-12-13/" target="_self">
+            <div>
+              TorchTitan 在 Vera Rubin NVL72 上把 Muse Spark Open 的 816B 预训练跑出 4× 每卡吞吐（MXFP8，BF16 约 3×），拆开是“GB300 上软件优化 2× + 换到 VR 再加 2×“；但优化组的专家路由是 force-b…
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2026-12-13 21:30" pubdate>
+                  2026-12-13
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -298,53 +307,53 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/AI-Infra/">#AI Infra</a>
+                
+                  <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/03/ai-infra-daily-2026-12-03/" target="_self">
-          AI Infra 日报 2026-12-03
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/03/ai-infra-daily-2026-12-03/" target="_self">
-        <div>
-          FSDP2 的 head 组在 chunked cross-entropy 后被无条件 reshard，decoder 反向的第一步（final norm）立刻又把它 all-gather 回来：Llama3-8B 上每个 microbatch 白搬约 1 GiB，改法只是“该…
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-03 21:30" pubdate>
-              2026-12-03
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2026/12/13/ai-infra-weekly-2026-W50/" target="_self">
+              AI Infra 周报 2026-W50（12/07–12/13）
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2026/12/13/ai-infra-weekly-2026-W50/" target="_self">
+            <div>
+              这一周的主线是把决策权从策略层挪到机制层：KV 放哪层看加载时延预算、小页 prefill 交给 cuDNN、grouped GEMM 的 alpha/beta 改 host 传值。
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2026-12-13 21:00" pubdate>
+                  2026-12-13
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -361,53 +370,62 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/AI-Infra/">#AI Infra</a>
+                
+                  <a href="/tags/%E5%91%A8%E6%8A%A5/">#周报</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
+    
   </div>
 
-  <div class="row mx-auto index-card">
+  <div class="index-cat">
+    <div class="index-cat-head">
+      <a href="/categories/Machine-Learning/">Machine_Learning</a>
+      <span class="index-cat-count">2</span>
+      <a class="index-cat-more" href="/categories/Machine-Learning/">查看全部 ›</a>
+    </div>
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/02/ai-infra-daily-2026-12-02/" target="_self">
-          AI Infra 日报 2026-12-02
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/02/ai-infra-daily-2026-12-02/" target="_self">
-        <div>
-          GTP 的“一个权重一个调度槽“在 head/MTP 上失效：256 卡上每轮 190 ms 暴露在 head 与 MTP 的 gather 里，按“每条链的使用清单“重新排 gather 与 RS 后降到 57.5 ms，TFLOP/s +4.5~8.1%；编译器侧的收益回到…
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-02 21:30" pubdate>
-              2026-12-02
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
+              PyTorch源码阅读:Tensor的COW机制
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2025/02/12/PyTorch%E6%BA%90%E7%A0%81%E9%98%85%E8%AF%BB-Tensor%E7%9A%84COW%E6%9C%BA%E5%88%B6/" target="_self">
+            <div>
+              〇、背景 COW(copy on write)是一种常用的节约内存的手段：当要制作一个对象的副本时，先不做deep-copy，而是用某种方法使副本与原件共享存储，当其中一个对象要被修改时再做拷贝，可以认为是一种lazy的拷贝模式。PyTorch中的Tensor也实现了这个机制，只是截止2.4版本，还没有大规模应用。但了解一下这个特性，也会给我们对pytorch的开发优化提供新思路。 0x00、Te
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2025-02-12 20:23" pubdate>
+                  2025-02-12
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -415,7 +433,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
+  <a href="/categories/Machine-Learning/" class="category-chain-item">Machine_Learning</a>
   
   
 
@@ -424,53 +442,51 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#PyTorch源码学习</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/01/ai-infra-daily-2026-12-01/" target="_self">
-          AI Infra 日报 2026-12-01
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/01/ai-infra-daily-2026-12-01/" target="_self">
-        <div>
-          最被忽视的训练开销是 Python GC：请求状态累积后 full GC 的 walk 成本线性上涨，万步内单段墙钟从 189s 涨到 316s，关掉 full GC 直接回到 159s；量化通信有明确拐点：NVFP4 AlltoAll 在 1 token/GPU 时反而比 B…
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-01 21:30" pubdate>
-              2026-12-01
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
+              PyTorch源码学习：源码编译
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2024/06/16/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0%EF%BC%9A%E6%BA%90%E7%A0%81%E7%BC%96%E8%AF%91/" target="_self">
+            <div>
+              学习源码的第一步，当然是编译了。无论是调试学习还是修改验证，编译都是必须迈过的坎儿。学习计算机这些年，对于这种大型项目的编译，我是比较怵的，搭个编译环境就已经很困难了，更不要提过程中的各种报错了。好在现在可以在docker中编译，环境崩了咱就推到重来，不至于重装系统了。 前期准备 本文使用Lei Mao’s LOG BOOK中提供的docker file，编译的是GPU版本的pytorch 2.1
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2024-06-16 13:41" pubdate>
+                  2024-06-16
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -478,7 +494,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
+  <a href="/categories/Machine-Learning/" class="category-chain-item">Machine_Learning</a>
   
   
 
@@ -487,53 +503,60 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/PyTorch%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#PyTorch源码学习</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
+    
   </div>
 
-  <div class="row mx-auto index-card">
+  <div class="index-cat">
+    <div class="index-cat-head">
+      <a href="/categories/source-learning/">source_learning</a>
+      <span class="index-cat-count">1</span>
+      <a class="index-cat-more" href="/categories/source-learning/">查看全部 ›</a>
+    </div>
     
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/30/ai-infra-daily-2026-11-30/" target="_self">
-          AI Infra 日报 2026-11-30
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/30/ai-infra-daily-2026-11-30/" target="_self">
-        <div>
-          速览  RL 训练与推理的&quot;逐位一致&quot;终于不必用吞吐换：Unimatch 用&quot;消除非结合归约&quot;让两端在各自并行度下算出同一份 bit，步时只差 0.98–1.04×。 同一条思路在工业栈上落地——Megatron 把 TP 前向归约顺序钉死，并按 lcm(local_tp, peer_tp) 自动推导分区，训练/推理 TP 度数不同也能对齐。 CUDA 图
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-30 21:30" pubdate>
-              2026-11-30
-            </time>
-          </div>
+      <div class="row mx-auto index-card">
         
         
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
+        <article class="col-12 col-md-12 mx-auto index-info">
+          <h2 class="index-header">
             
+            <a href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
+              TailQ链表队列
+            </a>
+          </h2>
+
+          
+          <a class="index-excerpt index-excerpt__noimg" href="/2024/03/24/TailQ%E9%93%BE%E8%A1%A8%E9%98%9F%E5%88%97/" target="_self">
+            <div>
+              0、零零零 最近在看iperf3的源码，发现使用了TailQ作为维护不同协议结构的链表。想到之前在工作中使用tailQ还引发了一些bug，觉得有必要好好整理一下tailQ的相关细节。 TailQ是一个双向链表，虽然双向链表是一个比较基础的数据结构，但是TailQ的设计还是十分精巧的，既有相当灵活和泛用的使用场景，又不依赖于linux惯用的container_of宏获取节点数据，这个设计思路值得好好
+            </div>
+          </a>
+
+          <div class="index-btm post-metas">
+            
+              <div class="post-meta mr-3">
+                <i class="iconfont icon-date"></i>
+                <time datetime="2024-03-24 14:18" pubdate>
+                  2024-03-24
+                </time>
+              </div>
+            
+            
+              <div class="post-meta mr-3 d-flex align-items-center">
+                <i class="iconfont icon-category"></i>
+                
 
 <span class="category-chains">
   
@@ -541,7 +564,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
+  <a href="/categories/source-learning/" class="category-chain-item">source_learning</a>
   
   
 
@@ -550,345 +573,21 @@
   
 </span>
 
+              </div>
+            
+            
+              <div class="post-meta">
+                <i class="iconfont icon-tags"></i>
+                
+                  <a href="/tags/iperf%E6%BA%90%E7%A0%81%E5%AD%A6%E4%B9%A0/">#iperf源码学习</a>
+                
+              </div>
+            
           </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
+        </article>
       </div>
-    </article>
+    
   </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/29/ai-infra-daily-2026-11-29/" target="_self">
-          AI Infra 日报 2026-11-29
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/29/ai-infra-daily-2026-11-29/" target="_self">
-        <div>
-          速览  LoomFormer 把&quot;注意力头读哪些头&quot;变成每个 token 现算的查询：2.8B 在同样 300B token 上追平 Pythia-12B，只多付约 2% 前向 FLOPs，代价是训练墙钟慢 8–12%。 vLLM 在 SM100 上让 DeepSelect 直接吃 BF16 索引 logits、省掉 fp32 上采样，DeepSeek-V4.1-Flash
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-29 21:30" pubdate>
-              2026-11-29
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/28/ai-infra-daily-2026-11-28/" target="_self">
-          AI Infra 日报 2026-11-28
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/28/ai-infra-daily-2026-11-28/" target="_self">
-        <div>
-          速览  美团开源 LongCat-2.0：1.6T 总参 / 约 48B 激活，LongCat 稀疏注意力用流感知、跨层、层级三级索引把百万上下文压回可算范围，135B 参数投给与 MoE 正交的 N-gram Embedding；整条训练与大规模部署跑在 AI ASIC 超节点上，35 万亿 token 无回滚。 torchtitan 的 GlobalBalancer 证明长上下文训练的浪费藏
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-28 21:30" pubdate>
-              2026-11-28
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/27/ai-infra-daily-2026-11-27/" target="_self">
-          AI Infra 日报 2026-11-27
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/27/ai-infra-daily-2026-11-27/" target="_self">
-        <div>
-          速览  Gated DeltaNet-2 的长上下文训练崩溃被定位到算子几何而非数值精度：erase 的读写方向不对称导致非正规算子，方向增益跨 token 累积、无写入也指数增长；对称 erase 换回 O(√T) 上界，1.6B 模型 128K RULER 平均 +6.80 分。 投机解码开始&quot;白嫖&quot;目标模型：DFly2 让草稿层直接读目标层缓存的 KV 与该层 inde
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-27 21:30" pubdate>
-              2026-11-27
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/26/ai-infra-daily-2026-11-26/" target="_self">
-          AI Infra 日报 2026-11-26
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/26/ai-infra-daily-2026-11-26/" target="_self">
-        <div>
-          速览  Sber 开源 GigaChat 4（708B-A41B，3:1 Gated DeltaNet + MLA/DSA，1M 上下文，MIT），Terminal-Bench 2.0 从 30.30% 跳到 71.26%。 LoopTitan 用对齐对照实验证明：循环复用参数本身几乎不带来收益，收益来自网络形状、残差缩放与 Muon——这直接质疑了本周 GLM-5.4 / Inkling 2
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-26 21:30" pubdate>
-              2026-11-26
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/25/ai-infra-daily-2026-11-25/" target="_self">
-          AI Infra 日报 2026-11-25
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/25/ai-infra-daily-2026-11-25/" target="_self">
-        <div>
-          速览  GTP 把参数 all-gather 从「每个 Transformer block 之前」下沉成「每个 GEMM 的一个可选输入」，内部 2T MoE 在 12,288 张 GB300 上跑到 13.0 EFLOP/s、弱扩展效率 98%。 BRAID-MoE 不改并行、不加带宽，只把残差连接改成「梯子」并把路由提前一个 block，给 dispatch/combine 腾出整块通信窗口
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-25 21:30" pubdate>
-              2026-11-25
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Infra/">#AI Infra</a>
-            
-              <a href="/tags/%E6%97%A5%E6%8A%A5/">#日报</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-
-
-  <nav aria-label="navigation">
-    <span class="pagination" id="pagination">
-      <a class="extend prev" rel="prev" href="/"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="page-number current">2</span><a class="page-number" href="/page/3/#board">3</a><a class="extend next" rel="next" href="/page/3/#board"><i class="iconfont icon-arrowright"></i></a>
-    </span>
-  </nav>
-
 
 
               </div>
