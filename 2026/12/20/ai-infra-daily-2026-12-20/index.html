@@ -24,7 +24,7 @@
 <meta property="og:description" content="GDN 的 in_proj 分组 split&#x2F;merge 绕开 Inductor combo_kernels 的 6 段非连续写回：torchtitan 用一个自定义 Triton 算子把前反向各合成一次连续写，逐位一致；GB300 训练尺寸（T&#x3D;16K–65K）前向 1.16…">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-20T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-20T13:38:25.286Z">
+<meta property="article:modified_time" content="2026-12-25T16:44:34.630Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -254,7 +254,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          7.4k 字
+          7.5k 字
         
       </span>
     
@@ -265,7 +265,7 @@
         
         
         
-          62 分钟
+          63 分钟
         
       </span>
     
@@ -315,7 +315,7 @@
               <p id="updated-time" class="note note-info" style="">
                 
                   
-                    本文最后更新于 2026年12月20日 晚上
+                    本文最后更新于 2026年12月26日 凌晨
                   
                 
               </p>
@@ -349,62 +349,72 @@
 <p class="meta-row"><strong>来源</strong>：pytorch/torchtitan #6917 · 2026-12-19（open，待合入）</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6917">https://github.com/pytorch/torchtitan/pull/6917</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch（Inductor 代码生成缺口 / Triton 自定义算子）</p>
+<p class="meta-row"><strong>关键概念</strong>：GDN · in_proj · Inductor · torchtitan · Triton · BF16</p>
 <p>GDN 的 <code>in_proj</code> 输出按每个 key head 切成 <code>[q128|k128|v512|z512|a4|b4]</code>（Qwen3.5-397B 形状 G=16、行步长 2×(KD+VD+HPK)=1,288 BF16），训练时由 <code>local_compile</code> 包住 split/merge。PR 检查 Inductor 在 <code>max_pointwise_cat_inputs=0</code> + <code>combo_kernels=True</code> 下生成的反向 <code>triton_for_fused_0</code>：它把 6 个切片横向切成 6 个 <code>pid</code> 分区、各自写入 <code>d_projected</code> 的非连续列，窄切片 <code>a</code>/<code>b</code>（HPK=4 BF16=8 B）触发 128 字节缓存行读改写往返与未向量化存储（<code>xindex % 4</code>），且每个分区都把 BF16 载入值转 FP32 再转回。PR 加一个零核心改动的 opt-in override <code>fused_gdn_split_in_proj</code>（继承 GDN 覆写 <code>forward</code>），用 <code>torch.library.custom_op</code> + <code>register_fake</code> + <code>register_autograd(set_materialize_grads(False))</code> 注册前反向各一个 Triton 核：把同一 <code>(token, key_head)</code> 的 6 段合成一个 program、6 次 load 全部发出后再写、每行按原生 dtype 连续写一次；因此 <code>torch.compile(fullgraph=True)</code> 能在动态 <code>num_tokens</code> 下追踪且无 graph break，CUDA Graph 捕获与重放、SPMD typecheck 均通过，21 个测试覆盖 G=1/4/16、bf16/fp16/fp32 与部分 <code>None</code> 梯度，前反向与 <code>_split_grouped_in_proj</code> 逐位一致（0.00e+00）。实测（1×GB300，T=16,384–65,536）：前向 <strong>1.16–1.18×</strong>、反向 <strong>1.56–1.66×</strong>（T=65,536 时 884.4 → 765.3 µs / 1,266.1 → 762.3 µs，写带宽 4.27 → <strong>7.09 TB/s</strong>）；1×VR200 上 T=16,384 前向 195.5 → 107.2 µs（1.82×）、反向 344.6 → 104.7 µs（3.29×），T=65,536 前向 1.81×、反向 3.40×、<strong>13.22 vs 3.89 TB/s</strong>。端到端：完整 Qwen3.5-397B GDN 层（T=32,768，1×GB300，含 LocalCompileConfig）<strong>38.561 → 38.123 ms</strong>（每层 −0.438 ms，45 层 −19.7 ms，整层 +1.1%）；64×VR200（32 trainer + 32 generator）Qwen3.5-397B-A17B RL 训练 10 步，90 个 GDN 层全部换用后 trainer <code>forward_backward</code> <strong>555.4 → 544.9 s（−1.9%）</strong>，vLLM generator 峰值吞吐 <strong>1,963.0 → 2,213.9 tok/s/GPU</strong>。代价与边界：仍是 open PR（评审要求把 T≤1,024 的 20–47× 反向数字改口为&quot;编译区域 host 开销&quot;、补上游 Inductor issue 的 TODO，并指出 <code>exact=True</code> 覆写覆盖不到 Flash-Next 的 <code>SplitInProjGDN</code>）；是绕行不是修复，一旦 Inductor 能按组融合 grouped cat 反向，这份 override 应删掉；作者自问是否直接替换主路径。</p>
-<p class="kan"><strong>看点</strong>：Inductor 把 6 个窄切片横向摊成 6 个分区、按 1,288 步长碎写，只有纯拷贝六成带宽——合成一个连续写回后，VR200 反向直接 3.4×，但根因还留在编译栈里等上游修。</p>
+<p class="kan"><strong>Insight</strong>：Inductor 把 6 个窄切片横向摊成 6 个分区、按 1,288 步长碎写，只有纯拷贝六成带宽——合成一个连续写回后，VR200 反向直接 3.4×，但根因还留在编译栈里等上游修。</p>
 <h2 id="2-Kimi-K3-的-VR-NVL72-成绩单：64-卡-proxy-1-342-TFLOP-s-GPU，256-卡全量-1-152-TFLOP-s-GPU，比-Core-预览配方慢-1-31×">2. Kimi K3 的 VR NVL72 成绩单：64 卡 proxy 1,342 TFLOP/s/GPU，256 卡全量 1,152 TFLOP/s/GPU，比 Core 预览配方慢 1.31×</h2>
 <p class="meta-row"><strong>来源</strong>：NVIDIA-NeMo/Megatron-Bridge #7368 · 2026-12-20</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA-NeMo/Megatron-Bridge/pull/7368">https://github.com/NVIDIA-NeMo/Megatron-Bridge/pull/7368</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · Megatron（VR NVL72 / MXFP8 配方与 KDA 后端）</p>
+<p class="meta-row"><strong>关键概念</strong>：Kimi · NVL72 · NeMo · Megatron · MXFP8 · GB300</p>
 <p>Megatron-Bridge 把 Kimi K3 的两套基准配方从 GB300 搬到 VR NVL72（VR200）：64 卡 proxy（24 个 full-width block、PP1、EP64、8K、MXFP8、MoK/HybridEP、Muon、无 MTP）与 256 卡全量（93 层、PP4 24/24/24/21、EP64、MTP1、8K、GBS2048）；模型、并行排布、优化器与 GB300 版逐字段相同，环境只差 <code>CUDA_DEVICE_MAX_CONNECTIONS=32</code>，全量配方另加 <code>FLA_TILELANG=0</code>。实测（16 节点 ×4 VR200，EP64 组内于一个 NVLink 域）：64 卡 proxy 第 11–20 步均值 <strong>33.42 s/step</strong>（中位 33.20）、自报 <strong>1,342 TFLOP/s/GPU</strong>（中位 1,351），step 1 含预热 303 s；256 卡全量第 4–10 步均值/中位 <strong>37.35 s/step</strong>（37.22–37.46）、<strong>1,152 TFLOP/s/GPU</strong>，step 1 649 s、step 2 50 s，各 stage 首 rank 峰值分配 237.3 / 213.5 / 208.9 / 205.3 GB（stage 0 设备内存用到 260 GB）。同一 VR200 集群上 Megatron-Core 预览 Kimi K3 配方（256 卡、TP1/PP4/EP64、8K、GBS2048、MXFP8、Muon、cuDNN KDA）为 <strong>28.44 s/iter、1,513 TFLOP/s/GPU，约快 1.31×</strong>——两臂 Core commit 与配方细节均不同，作者不把差距归因于 KDA 一项。标出的已知问题是：全量配方用 FLA 默认 TileLang KDA 反向核 <code>chunk_kda_bwd_wy_dqkg_fused</code> 跑 PP4 时从未到 step 1（无插桩 46 分钟未完成），诊断运行里一个 last-stage rank 在首次反向中静默约 8 分钟、此后 50 分钟 GPU 空转，EP 对端与前一级都在等它；根因未定位，PP1 proxy 跑同一核无问题，只能设 <code>FLA_TILELANG=0</code> 退回 FLA Triton 核；计划等 Megatron-LM #9381 的 cuDNN KDA（仍 preview 未合入）落地后切换。代价与边界：随机初始化 + mock 数据 + forced balanced routing，是性能基准不是收敛配方；PP1 proxy 不验证全模型显存装得下；冷缓存 step 1 未单独验证（Triton/Inductor 缓存复用了早先同配方运行）；软件栈 TE for sm_107a、PyTorch 2.15、NCCL 2.32.6、FLA 0.5.2、Emerging-Optimizers 0.3.0（0.5 改名 <code>legacy_soap</code> 会让 Muon 启动失败）。</p>
-<p class="kan"><strong>看点</strong>：首份公开的 VR200 上 Kimi K3 MXFP8 数据，但真正值钱的是那条踩坑记录：FLA TileLang 反向在 PP4 下静默卡死整条流水线，只能退回 Triton，1.31× 的差距正指向 cuDNN KDA 还没进来。</p>
+<p class="kan"><strong>Insight</strong>：首份公开的 VR200 上 Kimi K3 MXFP8 数据，但真正值钱的是那条踩坑记录：FLA TileLang 反向在 PP4 下静默卡死整条流水线，只能退回 Triton，1.31× 的差距正指向 cuDNN KDA 还没进来。</p>
 <h2 id="3-3DGS-训练把外观梯度从-48-个-FP32-压到-6-个并重叠主机更新：比-GS-Scale-快-3-27×、比-CLM-快-1-87×">3. 3DGS 训练把外观梯度从 48 个 FP32 压到 6 个并重叠主机更新：比 GS-Scale 快 3.27×、比 CLM 快 1.87×</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.28181（Graft）· 2026-12-17</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.28181">https://arxiv.org/abs/2612.28181</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · 非 LLM（3D Gaussian Splatting · host offload）</p>
+<p class="meta-row"><strong>关键概念</strong>：DGS · FP32</p>
 <p>3DGS 的参数与优化器状态常常超过单卡显存，host offloading 把外观参数（占全部 Gaussian 参数的 <strong>81%</strong>）及优化器状态放到主机内存，但全梯度传输与粗粒度同步让 GPU 在一整个训练步里空等：在 28.2M-Gaussian 场景上 GS-Scale（batch size 1）空等 <strong>79.8%</strong>、CLM（batch size 8）空等 <strong>48.8%</strong>。Graft 按稀疏 3DGS 训练的 per-primitive 依赖重塑梯度表示与调度：① 每个视角的外观梯度由 <strong>48 个 FP32 值压到 6 个</strong>；② 把梯度重建与主机内存上的优化器更新融合，减少主机内存流量；③ 主机更新与反向计算重叠，并把&quot;首次使用时的外观参数恢复&quot;与随后的前向重叠。六个场景（最多 39.4M Gaussians）上，匹配 batch size 时相对 GS-Scale 几何均值吞吐 <strong>3.27×</strong>、相对 CLM <strong>1.87×</strong>，且没有陈旧更新、未改优化器语义，GPU 显存占用与渲染质量相当。代价与边界：论文自报，摘要只给 6 场景的几何均值与空等比例，逐场景表、主机内存带宽假设与与其它 offload 系统（如 GigaGS 类）的对比在正文；收益依赖外观参数占比高 + 稀疏 per-primitive 依赖这两个 3DGS 特性，不能外推到稠密参数模型。</p>
-<p class="kan"><strong>看点</strong>：GPU 八成活时间在等主机搬一份 48 维、其实只有 6 个自由度的外观梯度——按稀疏依赖重新编码再和反向重叠，offload 训练的瓶颈从 PCIe 搬回 GPU。</p>
+<p class="kan"><strong>Insight</strong>：GPU 八成活时间在等主机搬一份 48 维、其实只有 6 个自由度的外观梯度——按稀疏依赖重新编码再和反向重叠，offload 训练的瓶颈从 PCIe 搬回 GPU。</p>
 <h2 id="4-流式视频-LLM-只计算像素变化区：Qwen3-5-4B-中位吞吐-3-2×，单张-H100-从-26-路实时流提到-64-路">4. 流式视频 LLM 只计算像素变化区：Qwen3.5-4B 中位吞吐 3.2×，单张 H100 从 26 路实时流提到 64 路</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.28013（StreamDelta）· 2026-12-17</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.28013">https://arxiv.org/abs/2612.28013</a></p>
 <p class="meta-row"><strong>方向</strong>：存储 / 数据路径（流式视频 · 增量视觉编码与 CUDA Graph）</p>
+<p class="meta-row"><strong>关键概念</strong>：LLM · Qwen3.5-4B · H100 · CUDA Graph</p>
 <p>常开摄像头下，流式视频 LLM 每帧都重编码并 prefill 全部视觉 token，无论画面变没变；监控流里相邻一秒之间中位只有 <strong>6%</strong> 的像素发生变化。StreamDelta 是 training-free 系统，让每帧成本正比于视觉变化量：像素空间检测器找出变化区域 → 增量视觉编码器只对变化区域重算并与缓存的 K/V 对齐 → LLM 只在完整帧的多模态位置上追加变化 token。工程上最关键的一步是让混合 LLM 的 Gated DeltaNet 递归对 padding &quot;失效&quot;，于是任意大小的 token 追加都能从 CUDA Graph 重放、并且能跨流批处理（这正是变长追加难以成图的老问题）。结果：监控视频上 Qwen3.5-4B 的中位每视频吞吐 <strong>3.2×</strong>，单张 H100 可实时服务 <strong>64 路流</strong>（原 26 路）；五个基准中四个精度统计不变、第五个差距 ≤1.5%；在同一执行器里同等精度下比 token dropping 与 feature caching 快约 <strong>2×</strong>。代价与边界：论文自报；面向监控/低变化率视频，画面剧烈变化的流收益会缩水；依赖像素级变化检测器阈值与混合架构（Gated DeltaNet）；增量编码器与缓存 K/V 的一致性维护在正文，摘要只给聚合数字。</p>
-<p class="kan"><strong>看点</strong>：84% 没变的像素每秒被重新编码、重新 prefill——把&quot;变化量&quot;变成计算量，再让 padding 对递归失效以便变长追加也能上 CUDA Graph，是训练-free 里少见能同时放大吞吐与服务路数的改法。</p>
+<p class="kan"><strong>Insight</strong>：84% 没变的像素每秒被重新编码、重新 prefill——把&quot;变化量&quot;变成计算量，再让 padding 对递归失效以便变长追加也能上 CUDA Graph，是训练-free 里少见能同时放大吞吐与服务路数的改法。</p>
 <h2 id="5-FlashInfer-把-cuDNN-autotune-从-每桶一张图-改成-每档-M-共享一张图-：B200-上-vLLM-冷启动-tuning-56-4-→-34-5-s，SGLang-41-3-→-26-0-s">5. FlashInfer 把 cuDNN autotune 从&quot;每桶一张图&quot;改成&quot;每档 M 共享一张图&quot;：B200 上 vLLM 冷启动 tuning 56.4 → 34.5 s，SGLang 41.3 → 26.0 s</h2>
 <p class="meta-row"><strong>来源</strong>：flashinfer-ai/flashinfer #11094 · 2026-12-20</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/11094">https://github.com/flashinfer-ai/flashinfer/pull/11094</a></p>
 <p class="meta-row"><strong>方向</strong>：算子 kernel / 编译器（cuDNN GEMM autotune · 编译/启动时间）</p>
+<p class="meta-row"><strong>关键概念</strong>：FlashInfer · cuDNN · B200 · vLLM · SGLang · GEMM</p>
 <p>cuDNN 的 heuristic plan 列表随 override 图的 <code>cache_m</code> 变，FlashInfer 之前为每个 M 桶（共 22 个）各建一张 <code>policy=ALL</code> 图来枚举 cuDNN GEMM 的 <code>(engine, knobs)</code> tactic。本 PR 接续 #11093（fp8 runner），把 BF16 / FP4（NVFP4/MXFP4）/ MXFP8 / batched MXFP8 全部 cuDNN runner 统一到一个 <code>_cudnn_override_cache_m</code> 助手：只按 <strong>3 档 M</strong>（桶 ≤8 用 cache_m 8，≤64 用 64，以上用 8192）各建一张全 plan 图来枚举与计时；serving 路径不变，仍按桶建图、只给选中的 tactic 建一次。实测（B200，DeepSeek-R1 NVFP4 TP4，冷缓存，<code>mm_fp4</code> 走 cuDNN）：vLLM nightly <code>--linear-backend flashinfer_cudnn</code> 的 <code>fp4_gemm</code> choose_one 计时 <strong>56.4/58.6 → 34.5 s</strong>，server ready 288 → 261 s；SGLang nightly <code>--fp4-gemm-backend flashinfer_cudnn</code> <strong>41.3/41.5 → 26.0 s</strong>，server ready 415 → 388 s。独立调优墙钟（B200，cuDNN 9.30）main → M 档：<code>mm_bf16</code> 57.4 → 28.1 s、<code>mm_fp4</code> 32.8 → 11.8 s、<code>mm_mxfp8</code> 28.0 → 9.4 s、<code>bmm_mxfp8</code> 12.5 → 7.1 s。为什么不用单张 8192 图（更快：5.3–20.7 s）：它漏掉小 M 的 MXFP8 kernel，最差 regret 达 1.144（<code>mm_bf16</code>）/ 1.106 / 1.137；M 档的最差 regret 为 1.024–1.095、几何均值 0.9975–1.0006，与 main-vs-main 噪声（0.9999–1.0031）同量级；3,606 个 (shape, bucket) 单元逐 tactics 复测，serving 0 个单元回退到默认 tactic，M≤64 的共享图/单桶图耗时比几何均值 0.996–1.001，离群点在大 M。代价与边界：vLLM 不调优 <code>mm_bf16</code>（只花 0.2 s），所以 BF16 收益只对会调优 <code>mm_bf16</code> 的调用方可见；<code>mm_bf16</code> 在 4096×4096、M=1 有 2 个 tactic 两张图都报 <code>CUDNN_STATUS_NOT_SUPPORTED_INVALID_DYNAMIC</code>（既有行为，调优器会剔除）；调优器持有的是每问题一张全 plan 图而非每桶一张，生命周期靠既有 lru_cache 与弱引用注册表。</p>
-<p class="kan"><strong>看点</strong>：autotune 慢不是因为候选多，而是同一组候选被按 M 桶重复建了 22 遍 cudnn 图——压到 3 档 M 共享后启动时间省 40–57%，同时保住小 M 的候选不丢。</p>
+<p class="kan"><strong>Insight</strong>：autotune 慢不是因为候选多，而是同一组候选被按 M 桶重复建了 22 遍 cudnn 图——压到 3 档 M 共享后启动时间省 40–57%，同时保住小 M 的候选不丢。</p>
 <h2 id="6-SM120-的-FA4-rel-bias-改用-ldmatrix-载入：64-条-LDS-U16-换-8-条-LDSM-x4，DSpark-verify-1-89×、8k-extend-1-36–1-45×">6. SM120 的 FA4 <code>rel_bias</code> 改用 ldmatrix 载入：64 条 <code>LDS.U16</code> 换 8 条 <code>LDSM.x4</code>，DSpark verify 1.89×、8k extend 1.36–1.45×</h2>
 <p class="meta-row"><strong>来源</strong>：sgl-project/sglang #55118 · 2026-12-20</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/55118">https://github.com/sgl-project/sglang/pull/55118</a></p>
 <p class="meta-row"><strong>方向</strong>：推理框架 · SGLang（SM120 FA4 注意力核）</p>
+<p class="meta-row"><strong>关键概念</strong>：SM120 · FA4 · SGLang · CUDA Graph · BF16 · rel_bias</p>
 <p>SM120（RTX PRO 6000、RTX 5090、DGX Spark）上 Inkling-2-Mini 的 prefill / extend / DSpark verify（&gt;32 token）走 FA4 前向并带 <code>rel_bias</code>。原先 <code>apply_sheared_bias</code> 在 KV 循环里对每个累加器元素各持一个地址去读 bias tile，地址常驻导致寄存器溢出（spill stack 160–432 B）。PR 改为用 <code>make_tiled_copy_C</code> 以累加器布局的 ldmatrix tiled copy 载入每个 bias stage：SASS 里每 KV block 的 <strong>64 条 <code>LDS.U16</code> 变成 8 条 <code>LDSM.x4</code></strong>，spill 清零；host 侧在 SM120 始终 stage 完整 <code>tile_m</code> 行 bias tile（超出 query 的行永不写出），其它架构不变。实测（1×RTX PRO 6000，SM 12.0，188 SM，CUDA Graph，冷 L2，Inkling-2-Mini TP1：24 Q / 8 KV head，hd128，page 128，<code>rel_extent</code> 1024）：window 8k extend + 32k 前缀 1,481 → 1,087 µs（<strong>1.36×</strong>）、global 同形状 18,162 → 12,495 µs（<strong>1.45×</strong>）；window DSpark verify 8×8 token / 32k 55.9 → 29.6 µs（<strong>1.89×</strong>）、global verify（8 split）778.0 → 738.5 µs（1.05×）；window 1-token extend 41.6 → 27.0 µs（1.54×）、global 1-token extend 795.9 → 637.5 µs（1.25×）。精度：10 个完整 bias tile 的 prefill 用例里 O 与 LSE 与 main <strong>逐字节相同</strong>；短 bias tile（DSpark verify 16-token 与 1-token extend）main 部分用 <code>FMUL</code>+<code>FHADD.BF16</code>、新路径统一一条 <code>FFMA</code>，输出差 ≤7e-7；<code>test_flash_attention_4_sm120.py</code> 64 项通过。代价与边界：只在 SM120 上生效、只在 <code>rel_bias</code> 路径；RTX 5090 与 DGX Spark 尚未实测；是单 kernel 形状的 µs 级微基准，端到端 serving 吞吐未给。</p>
-<p class="kan"><strong>看点</strong>：SM120 的寄存器溢出根因是 bias tile 每个元素一个地址——换成 accumulator 布局的 ldmatrix 后 spill 归零，DSpark verify 这类短 bias tile 直接翻倍。</p>
+<p class="kan"><strong>Insight</strong>：SM120 的寄存器溢出根因是 bias tile 每个元素一个地址——换成 accumulator 布局的 ldmatrix 后 spill 归零，DSpark verify 这类短 bias tile 直接翻倍。</p>
 <h2 id="7-线性注意力解码把递归状态压成低秩混合表示：状态流量-−67–87-，H100-bs128-递归-2-42–5-32×、端到端解码-1-49–2-39×">7. 线性注意力解码把递归状态压成低秩混合表示：状态流量 −67–87%，H100 bs128 递归 2.42–5.32×、端到端解码 1.49–2.39×</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.28739（FastRebase）· 2026-12-17</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.28739">https://arxiv.org/abs/2612.28739</a></p>
 <p class="meta-row"><strong>方向</strong>：算子 kernel / 编译器（线性注意力解码 · 状态压缩 Triton 核）</p>
+<p class="meta-row"><strong>关键概念</strong>：H100 · bs128 · Triton · KV cache</p>
 <p>线性注意力用固定大小的递归状态替代增长的 KV cache，但批解码时反复读写这份状态本身仍是主要显存流量，而在线做低秩近似又被反复 SVD 的成本卡住。FastRebase 的关键是把&quot;秩分配&quot;与&quot;子空间跟踪&quot;解耦：离线用衰减感知校准选定要压缩的 head 与各自秩；在线状态由&quot;低秩历史 + 近期 KV 关联的残差缓冲&quot;组成混合表示，周期性 rebase 把子空间更新摊到多个解码步；每次 rebase 用 GPU 友好的投影与小矩阵求解适配当前序列，不做在线 SVD。实现为自定义 Triton 核，在覆盖标量衰减、对角衰减、delta-rule 转移的四类线性注意力模型上评估：递归状态流量降 <strong>67.1–86.8%</strong>，零样本精度、长上下文困惑度、检索精度与稠密基线接近；H100、batch size 128 下线性注意力递归快 <strong>2.42–5.32×</strong>、端到端解码 <strong>1.49–2.39×</strong>，在 Qwen3.5-9B 混合模型上也能加速解码且保持近稠密质量。代价与边界：论文自报；需要按 backbone 离线校准 head 选择与秩；残差缓冲与 rebase 周期是新的超参；摘要未给逐模型表与长上下文检索的绝对分数，精度以&quot;closely matching&quot;表述。</p>
-<p class="kan"><strong>看点</strong>：递归状态放得下不等于读得起——不解 SVD、只做离线定秩 + 周期性低秩 rebase，把解码状态的显存流量砍掉七八成。</p>
+<p class="kan"><strong>Insight</strong>：递归状态放得下不等于读得起——不解 SVD、只做离线定秩 + 周期性低秩 rebase，把解码状态的显存流量砍掉七八成。</p>
 <h2 id="8-Intern-S1-的-ViT-编码器整图捕获：单-tile-14-49-→-7-30-ms（1-98×），但-4-tile-起-compute-bound、只-0–4">8. Intern-S1 的 ViT 编码器整图捕获：单 tile 14.49 → 7.30 ms（1.98×），但 4 tile 起 compute-bound、只 +0–4%</h2>
 <p class="meta-row"><strong>来源</strong>：vllm-project/vllm #64634 · 2026-12-20</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/64634">https://github.com/vllm-project/vllm/pull/64634</a></p>
 <p class="meta-row"><strong>方向</strong>：推理框架 · vLLM（ViT 编码器 CUDA Graph · 非 LLM 视觉侧）</p>
+<p class="meta-row"><strong>关键概念</strong>：Intern-S1 · ViT · vLLM · CUDA Graph · pixel_values · mm-processor</p>
 <p>Intern-S1 之前从未构建编码器 CUDA Graph manager，ViT 始终 eager 运行且无警告（<code>no encoder CUDA graph manager; encoder ran eager</code>）。PR 让 <code>InternS1ForConditionalGeneration</code> 实现 <code>SupportsEncoderCudaGraph</code>（HF 格式 InternVL3 注册到同一类也受益）：Intern-S1 的 vision tower 是固定 448×448 tile 上的普通 ViT 注意力、绝对位置编码、无 RoPE，因此 <code>pixel_values</code> 是唯一被录制的 buffer，视频每帧也是一个 tile、重放时拷进同一 buffer；预算 <code>min_token_budget=num_image_token</code>（每 tile/帧 256 token），A100 上 manager 只捕获 <strong>18 张图</strong>（256–5,120 token）而非 28 张，tile 数不再取整补齐。实测（1×A100-SXM4-40GB，torch 2.14，CUDA 13.2，Intern-S1-mini，30 次 CUDA event 中位）：1 tile <strong>14.49 → 7.30 ms（1.98×）</strong>、2 tiles 14.65 → 12.18 ms（1.20×）、3 tiles 1.04×、4 tiles 1.02×、8 tiles 1.01×、16 tiles 72.14 → 72.52 ms（0.99×），每个 tile 数上 graph 输出与 eager <strong>逐位相同</strong>。端到端 <code>vllm bench serve</code>（1 张 448×448 图，256 入 / 4 出）：concurrency 1 中位 TTFT 80.9/81.0 → <strong>76.1/76.1 ms（−6%）</strong>；10 req/s 中位低 1–2%，但 P99 反高 4%/9%；离线 <code>mm-processor</code> 1 图/请求编码器前向均值 5.44 → 5.27 ms（−3%）、P99 11.46 → 7.7 ms，4 图/请求无差别；MMStar 0.6487 vs eager 0.6400（两次仅差 <code>max_num_seqs</code> 的 eager 运行都恰为 0.6400 但仍有 26 个答案不同，作者判为噪声）。代价与边界：单一录制 buffer 只适用于固定 tile + 绝对位置编码的 ViT；预算必须是 256 token 的整倍数；已知未修 bug：同时开 <code>cudagraph_mm_encoder</code> 与 <code>--enable-mm-embeds</code> 时含预计算 image embeddings 的请求会在 <code>sanity_check_mm_encoder_outputs</code> 崩溃（InternVL3-1B 在 main 同样崩），另开 issue；TP&gt;1 与 ROCm 未测；收益只在小批（1–2 tile，launch-bound），4 tile 起 ViT 已 compute-bound。</p>
-<p class="kan"><strong>看点</strong>：把一个只编码 1–2 个 tile 的 ViT 整图捕获确实能把延迟砍半，但 TTFT 只低 6%、大 tile 批是 compute-bound，P99 在 10 req/s 下反而变差——CUDA Graph 不是视觉编码器的万灵药。</p>
+<p class="kan"><strong>Insight</strong>：把一个只编码 1–2 个 tile 的 ViT 整图捕获确实能把延迟砍半，但 TTFT 只低 6%、大 tile 批是 compute-bound，P99 在 10 req/s 下反而变差——CUDA Graph 不是视觉编码器的万灵药。</p>
 <h2 id="9-DIC-把-GPU-发起通信与-RNIC-控制接口解耦：4-B-put-signal-RTT-20-3-vs-IBGDA-26-4-µs，8–32-token-rank-dispatch-低-5–10">9. DIC 把 GPU 发起通信与 RNIC 控制接口解耦：4 B put+signal RTT 20.3 vs IBGDA 26.4 µs，8–32 token/rank dispatch 低 5–10%</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.28874（DIC）· 2026-12-17</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.28874">https://arxiv.org/abs/2612.28874</a></p>
 <p class="meta-row"><strong>方向</strong>：集合通信 / 网络（GPU 发起 RDMA · MoE dispatch/combine）</p>
+<p class="meta-row"><strong>关键概念</strong>：DIC · RNIC · dispatch · RDMA · MoE · combine</p>
 <p>MoE 推理里 GPU 核在运行时才决定每次传输的目的地与大小。现有两条路：host proxy 线程逐请求建 WQE，或 GPU 线程直接建 WQE——前者要 host 代理线程，后者把 RNIC 专属的注册键、队列状态、WQE 格式带进 GPU 代码。DIC 把 GPU 发起与 RNIC 控制面拆开：发起方只在自己的内存里发布 64 字节的 <strong>CORD</strong>（Communication Offloading Request Descriptor，含内存 handle、偏移、长度与可选同步动作）；NIC 本地执行器把每条 CORD 翻译成 1–2 个 WQE 提交给既有 RDMA 引擎，并用 host send queue 作为 WQE 缓存的后备存储、以紧凑元数据跟踪完成；常规路径上无需任何 host proxy 线程处理提交/完成。实测（400 Gb/s FPGA RNIC，最多 16×H20）：同节点两 GPU 各用一张 RNIC，4 字节 put+signal 平均往返 <strong>20.3 µs vs 26.4 µs</strong>（RNIC 厂商 IBGDA 移植）；关 NVLink 时 combine 延迟在 EP8/EP16 与 IBGDA 接近（同 DeepEP 低延迟模式）；8–32 token/rank 时 dispatch 延迟低 <strong>5–10%</strong>，但 128 token/rank 时 EP8 高 <strong>12.7%</strong>、EP16 高 <strong>6.7%</strong>。代价与边界：需要 NIC 本地执行器，当前实现基于 FPGA RNIC，商用 RNIC 是否可跑未说明；大 token/rank 反而回退；只评 MoE 推理通信，训练 all-to-all 未测。</p>
-<p class="kan"><strong>看点</strong>：GPU 侧不该知道 RNIC 的 WQE 长什么样——发一张 64 字节描述符让 NIC 自己翻译，小包 RTT 降 23%、MoE dispatch 小批量省 5–10%，但大批量会回退。</p>
+<p class="kan"><strong>Insight</strong>：GPU 侧不该知道 RNIC 的 WQE 长什么样——发一张 64 字节描述符让 NIC 自己翻译，小包 RTT 降 23%、MoE dispatch 小批量省 5–10%，但大批量会回退。</p>
 <h2 id="10-世界-动作模型的推测推理：RoboTwin-未见指令-93-2-成功率、反馈到动作延迟-147-ms，约为重训过的-Faster-WAM-一半">10. 世界-动作模型的推测推理：RoboTwin 未见指令 93.2% 成功率、反馈到动作延迟 147 ms，约为重训过的 Faster-WAM 一半</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.29141（Spec-WAM）· 2026-12-17</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.29141">https://arxiv.org/abs/2612.29141</a></p>
 <p class="meta-row"><strong>方向</strong>：具身 · 非 LLM（World-Action Model · 推测执行）</p>
+<p class="meta-row"><strong>关键概念</strong>：RoboTwin · Faster-WAM</p>
 <p>世界-动作模型（WAM）借视频生成先验输出机器人动作，但迭代去噪让每次响应都要等整条去噪链。Spec-WAM 是 training-free 的推测推理框架：同一个预训练 WAM 在机器人执行当前动作块时预先起草下一段视频-动作轨迹；真实观测到达后，通过验证的草稿直接复用、未通过的走一次并行恢复 pass；每次决策内部把模型对干净动作的估计外推去起草后续去噪状态，并一次批量查询完成验证，于是单次顺序调用可推进多步去噪。结果：RoboTwin 2.0 未见指令上，Spec-WAM 在三个 WAM 上都保持原生推理的任务成功率；与 Next Forcing 组合达 <strong>93.2% 成功率</strong>、平均反馈到动作延迟 <strong>147 ms</strong>，约为 Faster-WAM（重训模型让它少生成未来视频）的一半；真实 Franka-FR3 机械臂上把 OpenWAM 的平均延迟降 <strong>1.78×</strong>。代价与边界：training-free 外挂，验证/恢复逻辑要求起草与真实观测一致，否则退回恢复 pass 吃回收益；摘要未逐模型给成功率差值；真机只测了一条臂一个模型；验证器与并行恢复的 GPU 资源在正文。</p>
-<p class="kan"><strong>看点</strong>：不重训模型也能让 WAM 提前干活——把&quot;多步去噪&quot;变成&quot;起草 + 批量验证&quot;，延迟砍半的同时成功率不掉。</p>
+<p class="kan"><strong>Insight</strong>：不重训模型也能让 WAM 提前干活——把&quot;多步去噪&quot;变成&quot;起草 + 批量验证&quot;，延迟砍半的同时成功率不掉。</p>
 <hr>
 <h2 class="section-head" id="加刊-·-PyTorch-Megatron-训练加速">加刊 · PyTorch / Megatron 训练加速</h2>
 <p><strong>加刊理由</strong>：基础配额内训练位已满（torchtitan #6917、Megatron-Bridge #7368、3DGS 训练系统 Graft），当日 PyTorch / Megatron 生态另有 Transformer Engine #3831 一条独立仓库、独立机制且带实测数字的改动：MXFP8/NVFP4 主权重的 GEMM-swizzled scale 缓存，省 0.03%–3.34%（4-microbatch 区间 2–118 µs）。torchtitan #6916 与置顶位同仓库不可拆条，Megatron-LM #10291 无耗时数字，NeMo-RL 无端到端数字，故加刊 1 条。</p>
@@ -412,8 +422,9 @@
 <p class="meta-row"><strong>来源</strong>：NVIDIA/TransformerEngine #3831 · 2026-12-19</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/TransformerEngine/pull/3831">https://github.com/NVIDIA/TransformerEngine/pull/3831</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · Megatron（Transformer Engine · 量化权重 scale 复用）</p>
+<p class="meta-row"><strong>关键概念</strong>：MXFP8 · NVFP4 · GEMM · Megatron · Transformer Engine · checkpoint</p>
 <p>用 <code>quantized_model_init</code> 创建的主量化权重保留紧凑 scale 供优化器更新、通信、反量化与 checkpoint 使用；没有单独的 GEMM-ready workspace 时，前向与输入梯度 GEMM 每个 microbatch 都要把同一份权重 scale 重新 swizzle 一遍。PR 复用 Module 既有的 weight-caching 接口缓存 swizzle 后的 scale：首次带 <code>is_first_microbatch</code> 调用时创建一个 detached workspace，共享量化 payload、另拥 swizzled scale buffer；<code>True</code> 刷新、后续 <code>False</code> 复用；CUDA Graph 重放沿用 <code>skip_fp8_weight_update_tensor</code> 的设备端 noop 标志（<code>noop[0]==1.0f</code> 跳过写入），需在捕获前预热、替换 buffer 后重捕获。支持 <code>Linear</code>、<code>LayerNormLinear</code>、<code>LayerNormMLP</code>、<code>GroupedLinear</code>（分专家与单个打包 <code>GroupedTensor</code>），MXFP8 与 NVFP4 分组权重都覆盖；主 scale 布局不变，也不改主 quantizer 的 <code>optimize_for_gemm</code>。实测（PR head vs base，4-microbatch 前反向区间、含首次刷新，<code>fuse_wgrad_accumulation=False</code>；eager 为同步墙钟、graph 为 GPU 时间）：<code>Linear</code> MXFP8 8192→8192 eager 1,024 token 1.704 → 1.673 ms（<strong>−1.79%</strong>）、8,192 token 8.193 → 8.144 ms（−0.60%），graph 1,024 −0.92%、8,192 −0.03%；<code>GroupedLinear</code> split 路径 MXFP8（8 专家 7168→4096）eager −1.23%/−0.56%、graph −1.05%/−0.66%；单 <code>GroupedTensor</code> 路径 eager 1,024 3.583 → 3.504 ms（<strong>−2.19%</strong>）、8,192 6.181 → 6.063 ms（−1.90%）；<code>Linear</code> NVFP4（7168→4096）graph 256 token 537.01 → 519.09 µs（<strong>−3.34%</strong>）；<code>GroupedTensor</code> NVFP4（2 专家）graph 512 −2.15%~−2.33%。代价与边界：只覆盖 PyTorch Module 主量化权重缓存；不带 <code>is_first_microbatch</code> 的调用、FSDP/分布式主权重、debug quantizer 行为不变；<code>Linear</code>/<code>LayerNormLinear</code>/<code>LayerNormMLP</code> 主权重走编译 custom-op 的路径因输出不能 alias 输入存储仍保留 GEMM 时 swizzle；无 columnwise 数据的单个 NVFP4 权重也走未缓存路径；8192-token <code>Linear</code> graph 结果在测量噪声内。</p>
-<p class="kan"><strong>看点</strong>：每微批重复的活里最不起眼的那个——同份权重 scale 被重新排了 4 遍——缓存进 detached workspace 后，GroupedTensor NVFP4 实打实省 2–3%。</p>
+<p class="kan"><strong>Insight</strong>：每微批重复的活里最不起眼的那个——同份权重 scale 被重新排了 4 遍——缓存进 detached workspace 后，GroupedTensor NVFP4 实打实省 2–3%。</p>
 <hr>
 <h2 class="section-head" id="今日一句话">今日一句话</h2>
 <p>今天四条都在替&quot;看不见的重复与卡顿&quot;结账：torchtitan #6917 把 Inductor 切成 6 段碎写的 <code>in_proj</code> 合并成一次连续写回（VR200 反向 3.4×），Megatron-Bridge #7368 拿到第一份 VR200 上 Kimi K3 的成绩单并暴露 FLA TileLang 反向在 PP4 下的静默卡死，Graft 把 3DGS 外观梯度从 48 维压到 6 维让主机更新与反向重叠（3.27×），StreamDelta 只算画面里真正变了的 6%——加速不再来自更大的卡，而是来自把重复的 swizzle、重复的写回、重复的编码和空等的主机同步从关键路径上拿掉。</p>

@@ -24,7 +24,7 @@
 <meta property="og:description" content="TorchTitan 把 MoE 的 expert 合并改成“先按路由顺序还原、FP32 求和、最后 cast“：B200 两层 Qwen3-30B-A3B 预热步时 30.81&#x2F;30.57 → 29.82&#x2F;30.13 ms、峰值分配 11.26 → 10.85 GiB，代价是…">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-16T13:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-16T13:37:15.659Z">
+<meta property="article:modified_time" content="2026-12-25T16:44:34.615Z">
 <meta property="article:author" content="schwarZfahreR">
 <meta property="article:tag" content="AI Infra">
 <meta property="article:tag" content="日报">
@@ -254,7 +254,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          6k 字
+          6.1k 字
         
       </span>
     
@@ -315,7 +315,7 @@
               <p id="updated-time" class="note note-info" style="">
                 
                   
-                    本文最后更新于 2026年12月16日 晚上
+                    本文最后更新于 2026年12月26日 凌晨
                   
                 
               </p>
@@ -348,62 +348,72 @@
 <p class="meta-row"><strong>来源</strong>：pytorch/torchtitan #6326 · 2026-12-16</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6326">https://github.com/pytorch/torchtitan/pull/6326</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch（MoE combine 数值与归约）</p>
+<p class="meta-row"><strong>关键概念</strong>：MoE · B200 · torchtitan · combine · all-to-all · BF16</p>
 <p>本地 dispatcher 与 all-to-all combine 过去先把每个加权后的 expert 输出舍入到 BF16，再加到 token 上：BF16 会把 257 舍成 256，257 与 −256 分开加权再相加就把和为 1 的结果丢成 0。PR 用已有的行置换把输出还原成路由顺序，在 FP32 里求和后只 cast 一次，走普通 autograd 并移除了 scatter-add helper；DeepEP 的 score absorption 路径不动。实测（2 张 B200，Qwen3-30B-A3B 两层，seed 42、2,048-token 词表、20 步 BF16 AdamW、每步 4 条 2,048-token C4，正反序各一遍，计时从第 6 步起）：基线 <code>90ae735</code> 预热步时中位 <strong>30.81 / 30.57 ms、峰值分配 11.26 GiB</strong>，本 PR 为 <strong>29.82 / 30.13 ms、10.85 GiB</strong>。更早版本 <code>bd83fef</code> 上 eager dispatch+combine 在 16,384 token、每 token 8 路由、宽 2,048 时是 5.42 ms 对基线 6.07 ms；曾经的可选区域 <code>moe_weighted_gather_sum</code> 反而把前后向从 5.92 拉到 13.44 ms，已在 <code>d7909e2</code> 删除。代价写得很直白：<strong>20 步短跑 held-out loss 从 3.06627 抬到 3.07517（+0.00890）</strong>，因为改的是 eager 参考的舍入；PR 把&quot;统一参考实现并复核受影响 loss 基线&quot;（#5382 / #5719）列为开放问题，并注明 20 步短跑不代表全模型吞吐或收敛。</p>
-<p class="kan"><strong>看点</strong>：MoE 的&quot;先舍入再加&quot;是一笔被默认忽略的数值账——修它顺手省了 2% 步时与 0.41 GiB，但谁来签字这份 loss 漂移还没定。</p>
+<p class="kan"><strong>Insight</strong>：MoE 的&quot;先舍入再加&quot;是一笔被默认忽略的数值账——修它顺手省了 2% 步时与 0.41 GiB，但谁来签字这份 loss 漂移还没定。</p>
 <h2 id="2-Qwen3-5-VL-的-MXFP8-MoE-层换上-MoK-大核：35B-步时吞吐-49-6-，397B-76-3">2. Qwen3.5-VL 的 MXFP8 MoE 层换上 MoK 大核：35B 步时吞吐 +49.6%，397B +76.3%</h2>
 <p class="meta-row"><strong>来源</strong>：NVIDIA-NeMo/Megatron-Bridge #7353 · 2026-12-15</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA-NeMo/Megatron-Bridge/pull/7353">https://github.com/NVIDIA-NeMo/Megatron-Bridge/pull/7353</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · Megatron Bridge（VLM 配方）</p>
+<p class="meta-row"><strong>关键概念</strong>：Qwen3.5-VL · MXFP8 · MoE · NeMo · Megatron · GEMM</p>
 <p>VRNVL72 上 Qwen3.5-VL 的两条 MXFP8 配方（35B-A3B、397B-A17B）此前走 TE op fuser + 32 宽 GLU interleave + 分组 GEMM；PR 把 MoE 层切到 MoK megakernel（复用 #7243，要求单份分组 expert 权重，设 <code>NVTE_GROUPED_LINEAR_SINGLE_PARAM=1</code>，并移除 op fuser / <code>NVTE_CUTEDSL_FUSED_GROUPED_MLP</code> 等 MoK 不接受的路径），同时让 mock 数据集返回 padding mask、MoE 层不再为 padding token 路由。机制上，MoK 的一个 macrobatch 容纳一个微批的全部路由行（含 expert padding）一次过完，反向不再重放；35B 取 capacity multiplier 1.25 / macrobatch 163840 / minibatch 8192，397B 取 0.125 / 49152 / 4096，通信 SM 56/52（GB300 的 36/36 与 40/36 分别慢 1.3% 与 1.1%）。实测（VRNVL72，mock VLM 数据，forced load balancing，80 步取 31–80 步中位，两组交错各跑两次）：相对 main 配方，<strong>35B-A3B（8 卡）步时吞吐 +49.6%、397B-A17B（64 卡全模型）+76.3%</strong>，重复性 0.4% / 0.3%。代价与边界：PR 注明<strong>部分增益来自 padding mask</strong>（main 的配方对 padding 位置也路由）；397B 峰值显存比 main 高约 10%（仍放得下），35B 在 2% 以内；这是配方对配方的比较、mock 数据、未报端到端收敛或验证集指标。</p>
-<p class="kan"><strong>看点</strong>：VLM 训练的 padding token 一直在白吃 MoE 容量，加上&quot;整批路由行一次过完&quot;的大核，同一个模型不换硬件就多出 50–76% 步时吞吐。</p>
+<p class="kan"><strong>Insight</strong>：VLM 训练的 padding token 一直在白吃 MoE 容量，加上&quot;整批路由行一次过完&quot;的大核，同一个模型不换硬件就多出 50–76% 步时吞吐。</p>
 <h2 id="3-RAM-centric-训练引擎-NexTron：2-8T-模型-1M-上下文全参训练，最高-54-9-MFU">3. RAM-centric 训练引擎 NexTron：2.8T 模型 1M 上下文全参训练，最高 54.9% MFU</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.20313（NexTron）· 2026-12-15</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.20313">https://arxiv.org/abs/2612.20313</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · 训练引擎</p>
+<p class="meta-row"><strong>关键概念</strong>：RAM-centric · NexTron · MoE · H100 · BF16 · Megatron</p>
 <p>NexTron（Physion Labs）是 GPU 无关的训练引擎，核心设计是把<strong>持久模型状态放在主机 RAM</strong>、GPU HBM 只保留计算工作集，使 batch 大小、重算量与上下文长度不再由 HBM 容量决定；运行时把状态搬运 / 更新与 GPU 执行重叠。论文自报（14 个 4B–2.8T 的稠密与 MoE 模型，8–224 张 H100）：BF16 最高 <strong>54.9% MFU</strong>，MoE 预训练扩到 224 卡仍达线性吞吐的 <strong>97.5%</strong>，2.8T 的 Kimi-K3.1-Pro 可全参训练 <strong>1M token</strong> 上下文。同样模型上，每卡吞吐是 NVIDIA 已发表最快 Megatron Bridge 记录的 <strong>1.13–6.6×</strong>（含一条用 FP8 矩阵乘的）、是 Megatron Core 与 DeepSpeed ZeRO-3 的 <strong>3.35–21.4×</strong>；8 张 AMD MI325X 达 45.6% MFU、最高 4.44× 于 ROCm+Megatron，且是自家 8×H200 吞吐的 1.22–1.67×；在线 RL 在 16 卡 Qwen3.8-27B 上 GRPO 迭代吞吐为 veRL / Miles 的 1.3–3.3×。代价与边界：全部为论文自报，对比的 Megatron Bridge 是已发表记录而非同机复跑；RAM-centric 的收益依赖主机内存↔GPU 的搬运带宽与重叠效率，摘要未给主机内存占用、所需带宽或逐模型分解。</p>
-<p class="kan"><strong>看点</strong>：把&quot;显存不够所以放不下大 batch / 长上下文&quot;换成&quot;把状态放主机内存&quot;，代价从 HBM 转移到主机↔GPU 链路——这条路线第一次给出了 2.8T 模型 1M 上下文的端到端训练数字。</p>
+<p class="kan"><strong>Insight</strong>：把&quot;显存不够所以放不下大 batch / 长上下文&quot;换成&quot;把状态放主机内存&quot;，代价从 HBM 转移到主机↔GPU 链路——这条路线第一次给出了 2.8T 模型 1M 上下文的端到端训练数字。</p>
 <h2 id="4-权重加载藏进-profiling-与-CUDA-Graph-捕获背后：Qwen4-35B-A3B-初始化-119-→-64-s">4. 权重加载藏进 profiling 与 CUDA Graph 捕获背后：Qwen4-35B-A3B 初始化 119 → 64 s</h2>
 <p class="meta-row"><strong>来源</strong>：vllm-project/vllm #74149 · 2026-12-16</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/74149">https://github.com/vllm-project/vllm/pull/74149</a></p>
 <p class="meta-row"><strong>方向</strong>：推理框架 · vLLM（启动路径）</p>
+<p class="meta-row"><strong>关键概念</strong>：CUDA graph · profiling · vLLM · KV cache · GB200 · BF16</p>
 <p><code>model_share</code> 的权重搬运（MooncakeMover、PeerIpcMover 及自定义 WeightMover）此前在 <code>load_model()</code> 返回前同步搬完所有后处理后的权重 storage，worker 搬完之后才去跑 KV cache profiling、编译与 CUDA Graph 捕获，几十秒里传输链路空转。PR 在 <code>collect_tensors</code> / <code>build_manifest</code> 里把 <code>QuantizeMethodBase</code> 直管的参数标成 <code>deferrable_param</code>，新增 <code>WeightMover.fill_async()</code>：设备不匹配、≤64 KiB 或带非 deferrable view 的 storage 仍同步搬，其余零初始化后在单线程 executor 上异步 <code>copy_into</code>，并在 <code>_compile_or_warm_up_model</code>、<code>shutdown</code>、权重缓存 daemon 的保存点统一 <code>wait()</code> + <code>torch.accelerator.synchronize()</code>。实测（GB200 节点，<code>max_model_len=8192</code>，两次取均值）：DeepSeek-V4.1-Flash（TP=4，2 节点，125.45 GiB/卡）<code>LLM()</code> 初始化 <strong>192.62 → 166.13 s（−13.7%）</strong>、模型加载 77.9 → 45.2 s；Qwen4-35B-A3B BF16（TP=1，103.55 GiB）<strong>119.40 → 64.45 s（−46.0%）</strong>；Qwen4-35B-A3B-FP8 91.60 → 63.76 s（−30.4%）。代价与边界：作者标注为草稿测量——测试节点没有 <code>nvidia-peermem</code>，Mooncake 走 <code>MC_FORCE_TCP=1</code>（≈2.1 GiB/s/GPU），不是 RDMA 结果；前两个模型 64-token 贪心输出逐位一致，FP8 组因基线 worktree 里过期的 <code>deep_gemm</code> <code>.so</code> 出现分歧，作者表示需在跨节点 RDMA 上重测后再转正。</p>
-<p class="kan"><strong>看点</strong>：几十秒的&quot;搬权重&quot;和几十秒的&quot;捕获图&quot;本来可以并行——把可延迟的量化权重挑出来异步搬，模型侧一行没改就省掉最多 46% 启动时间。</p>
+<p class="kan"><strong>Insight</strong>：几十秒的&quot;搬权重&quot;和几十秒的&quot;捕获图&quot;本来可以并行——把可延迟的量化权重挑出来异步搬，模型侧一行没改就省掉最多 46% 启动时间。</p>
 <h2 id="5-流式视频扩散把-VAE-也切进流水线：吞吐最高-2-9×，无卡顿起播提前-72–95">5. 流式视频扩散把 VAE 也切进流水线：吞吐最高 2.9×，无卡顿起播提前 72–95%</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.22465（StreamPart）· 2026-12-15</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.22465">https://arxiv.org/abs/2612.22465</a></p>
 <p class="meta-row"><strong>方向</strong>：推理框架 / 服务 · 视频扩散</p>
+<p class="meta-row"><strong>关键概念</strong>：VAE · H100</p>
 <p>自回归视频扩散模型按 chunk 转换实时视频，要求输出速率不低于播放速率且起播越早越好、全程不卡顿。现有 StreamDiffusionV2 的流水线并行只在 DiT block 之间切分，VAE 占每步很大一块导致扩展性受限，静态切分在启动阶段负载逐步变化时又产生大泡。StreamPart 做两件事：规划器把 VAE 与 DiT 一起做<strong>细粒度切分</strong>提升吞吐；<strong>动态流水线切分</strong>随启动阶段负载重排；并显式刻画&quot;吞吐 vs 最早无卡顿稳定起播&quot;的 Pareto 前沿，按目标播放速率选点。实测（1.3B 与 14B StreamDiffusionV2，2–8 张 A100 或 H100）：相对 StreamDiffusionV2 吞吐最高 <strong>2.9×</strong>，最早无卡顿稳定起播时间降低 <strong>72–95%</strong>，其中仅动态切分一项就比静态切分低最多 30%。代价与边界：论文自报；优化对象是推理期吞吐与起播延迟，不涉及训练；评测上限是 8 卡、两个模型，更长流或跨机规模未测，摘要也未给画面质量/延迟分布细节。</p>
-<p class="kan"><strong>看点</strong>：流式视频生成的瓶颈一半在 VAE——把它切进流水线，再用动态切分吃掉启动泡，是&quot;起播时间&quot;第一次被当成一等指标来规划。</p>
+<p class="kan"><strong>Insight</strong>：流式视频生成的瓶颈一半在 VAE——把它切进流水线，再用动态切分吃掉启动泡，是&quot;起播时间&quot;第一次被当成一等指标来规划。</p>
 <h2 id="6-门控-MXFP8-激活改成寄存器常驻-CuTeDSL-内核：前向-1-6×，反向-2-0–2-2×">6. 门控 MXFP8 激活改成寄存器常驻 CuTeDSL 内核：前向 1.6×，反向 2.0–2.2×</h2>
 <p class="meta-row"><strong>来源</strong>：NVIDIA/TransformerEngine #3853 · 2026-12-15</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/TransformerEngine/pull/3853">https://github.com/NVIDIA/TransformerEngine/pull/3853</a></p>
 <p class="meta-row"><strong>方向</strong>：算子 kernel · Transformer Engine</p>
+<p class="meta-row"><strong>关键概念</strong>：MXFP8 · CuTeDSL · Transformer Engine · GB200 · BF16</p>
 <p>门控 MXFP8 激活（SwiGLU / GeGLU / ReGLU / QGeGLU / SReGLU / GLU / clamp 版 SwiGLU / SiTU-GLU，前向 + 反向）在 main 上走共享内存内核 <code>MXFP8GatedQuantizeG2SKernel</code>：一个 tile 同时写两个方向时数据要经 SMEM 往返。新内核 <code>MXFP8GatedQuantizeG2RKernel</code> 用 CuTeDSL 写成<strong>寄存器常驻</strong>：每个线程把属于自己的 act / gate 行（反向后加梯度）读进寄存器，原地做门控，再从寄存器直接量化两个方向；入口 <code>MXFP8GatedQuantizeEntry</code> 会优先尝试它。实测（单张 GB200，BF16 入、E4M3 出、双向、swizzled scales，500 次中位、每次 flush L2）：SwiGLU 4096×36864 <strong>133.39 → 83.58 µs（1.60×）</strong>、16384×36864 495.98 → 295.18 µs（1.68×）；dSwiGLU 4096×18432 <strong>239.62 → 117.70 µs（2.04×）</strong>、16384×18432 925.15 → 426.00 µs（2.17×）；compact scales 的反向为 1.97–2.12×；只算 columnwise 的 SwiGLU 1.35×、GeGLU 1.09×。代价与边界：新内核只接 BF16 输入 + columnwise 输出——FP16/FP32 输入、只要 rowwise 输出、colwise scale 非 8 字节对齐、行带超过 65,535、swizzled 反向半宽非 128 列倍数时都回退旧共享内存内核（1.00×）；CUPTI 内核时间与端到端一致，输出字节与 CUDA 内核逐位一致，唯一例外是 all-NaN 块的 scale（这里写 0xFF，CUDA 门控内核写 0，两者反量化都是 NaN）。</p>
-<p class="kan"><strong>看点</strong>：门控激活前反向都是带宽型算子，把 SMEM 中转改成寄存器直出后反向拿到 2 倍——这是 MXFP8 训练栈里少见的&quot;前后向都动&quot;的内核 PR。</p>
+<p class="kan"><strong>Insight</strong>：门控激活前反向都是带宽型算子，把 SMEM 中转改成寄存器直出后反向拿到 2 倍——这是 MXFP8 训练栈里少见的&quot;前后向都动&quot;的内核 PR。</p>
 <h2 id="7-trtllm-gen-MoE-autotune-默认改为-FC1-FC2-因式分解搜索：墙钟-639-6-→-63-1-s">7. trtllm-gen MoE autotune 默认改为 FC1/FC2 因式分解搜索：墙钟 639.6 → 63.1 s</h2>
 <p class="meta-row"><strong>来源</strong>：flashinfer-ai/flashinfer #10864 · 2026-12-15</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/10864">https://github.com/flashinfer-ai/flashinfer/pull/10864</a></p>
 <p class="meta-row"><strong>方向</strong>：编译器 / autotune · FlashInfer</p>
+<p class="meta-row"><strong>关键概念</strong>：trtllm-gen · MoE · FlashInfer · MXFP8 · MXFP4 · bucket</p>
 <p>trtllm-gen MoE 的 autotuner 之前在每个 routing tile 内枚举所有合法的 (FC1 config, FC2 config) 组合：Kimi K3 TP8（MXFP8×MXFP4）在 21 个默认 bucket 上要 profile <strong>37,796</strong> 组。PR 把 #6032 的 FC1/FC2 坐标式因式分解搜索设为默认（<code>FLASHINFER_MOE_SEARCH_STRATEGY=exhaustive</code> 或 <code>moe_search_strategy=&quot;exhaustive&quot;</code> 可退回联合搜索），并补了三处：只有暴露 <code>get_factorized_tactic_space</code> 的 runner 才进入因式分解准入（否则非 MoE op 会在每个未缓存 profile 上做 metadata all-gather）；带过滤的 tactic 列表（split-K 剪枝 / 黑名单）只要每 tile 仍保留锚点也走因式分解。选型质量（B300 与 B200，5 个公开 MoE 形状 × 21 bucket，录真实 autotuner 路径后回放，赢家再交错重测 9 轮）：210 个格子里比最优重测候选慢 &gt;2% 的数量，联合搜索与因式分解都是 10 个；两者互有胜负（3 慢 / 4 快），几何平均 <strong>1.0002</strong>。autotune 墙钟（新进程、JIT 预热、tune_max 8192）：B300 上 Kimi K3 TP8 <strong>639.6 → 63.1 s</strong>（37,796 → ~4.4–4.6k profiles）、DSv4.1-Flash TP4 368.4 → 41.3 s、DSv4.1-Flash EP4 84.6 → 14.7 s、DeepSeek-V3 EP8 NVFP4 88.1 → 10.5 s、Qwen3-30B-A3B NVFP4 34.4 → 9.2 s；B200 同组为 561.4 → 49.7、376.1 → 37.9、81.3 → 12.4、107.4 → 8.6、32.6 → 7.5 s。代价与边界：未测新默认下的端到端 serving；最差格子（1.073 / 1.066）来自单次 profile 噪声——真实最优与测得最优只差零点几个百分点、重测就慢 2–7%，联合搜索也有同类失败（1.056 / 1.048）。</p>
-<p class="kan"><strong>看点</strong>：MoE autotune 的搜索空间是 FC1×FC2 的笛卡尔积，拆成两次坐标搜索后选型几乎不变（1.0002）而墙钟降一个量级——启动耗时也是服务成本。</p>
+<p class="kan"><strong>Insight</strong>：MoE autotune 的搜索空间是 FC1×FC2 的笛卡尔积，拆成两次坐标搜索后选型几乎不变（1.0002）而墙钟降一个量级——启动耗时也是服务成本。</p>
 <h2 id="8-热备节点接管训练失败：恢复-0-4–14-1-s（3-2–38×），常训开销-4">8. 热备节点接管训练失败：恢复 0.4–14.1 s（3.2–38×），常训开销 &lt;4%</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.24905（FlashFix）· 2026-12-16</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.24905">https://arxiv.org/abs/2612.24905</a></p>
 <p class="meta-row"><strong>方向</strong>：网络 / 容错 · 分布式训练</p>
+<p class="meta-row"><strong>关键概念</strong>：checkpoint</p>
 <p>FlashFix 既不频繁 checkpoint 也不重启作业，而是把运维已经预置的热备节点变成持续同步的训练副本：用 <strong>SmartNIC</strong> 把规约后的梯度镜像到备节点，不占 GPU 关键路径，每个备节点对镜像梯度做同样的优化器更新。若故障打断了一个 step，备节点与存活节点的训练状态会不一致——FlashFix 利用 Adam 等优化器的<strong>可逆性</strong>把被打断的那一步反做回去，使所有节点回到一致状态，再把热备热插拔进正在跑的作业、只修复受影响的 peer 连接，训练以满容量恢复。论文自报（六个视觉与语言模型）：故障恢复 <strong>0.4–14.1 s</strong>，比现有系统快 <strong>3.2–38×</strong>，对无故障训练增加的开销 <strong>&lt;4%</strong>。代价与边界：依赖运维已预置的热备节点（等价于常备冗余容量）、支持梯度镜像的 SmartNIC，以及可逆优化器；摘要未给六个模型的参数量 / GPU 数与恢复时间逐项分解，4% 开销的测量口径（是否含镜像带宽与备节点更新开销）需看正文。</p>
-<p class="kan"><strong>看点</strong>：万卡作业每次失败都让几万张卡停几分钟——把&quot;恢复&quot;从&quot;读 checkpoint + 重启&quot;改成&quot;备节点已在同一状态，只需热插拔&quot;，省下的不是带宽而是那段全员等待。</p>
+<p class="kan"><strong>Insight</strong>：万卡作业每次失败都让几万张卡停几分钟——把&quot;恢复&quot;从&quot;读 checkpoint + 重启&quot;改成&quot;备节点已在同一状态，只需热插拔&quot;，省下的不是带宽而是那段全员等待。</p>
 <h2 id="9-RL-权重同步改走-GPU-直读：生成侧常驻内存-81-→-6-2-GiB，稳态拉取-1-6-→-1-1-s">9. RL 权重同步改走 GPU 直读：生成侧常驻内存 81 → 6.2 GiB，稳态拉取 1.6 → 1.1 s</h2>
 <p class="meta-row"><strong>来源</strong>：pytorch/torchtitan #6237 / #6656 · 2026-12-16</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/6237">https://github.com/pytorch/torchtitan/pull/6237</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch（RL 权重同步 / 存储数据路径）</p>
+<p class="meta-row"><strong>关键概念</strong>：torchtitan · FSDP · RDMA · all-gather · GB300 · main</p>
 <p>RL 训练里 trainer → generator 的权重同步：<code>main</code> 上 <code>gpu_fetch</code> 用不了 <code>ModelStateDictTransport</code>，只能退回 TorchStore 或用 <code>cpu_prefetch</code> 在生成侧主机内存钉住整份模型（27B 模型峰值 RSS <strong>81 GiB</strong>），而早期直读实现逐个 FSDP group 重新注册、串行读，27B 一次拉取要 3.6–4.1 s。<strong>#6237</strong> 让 transport 支持 <code>gpu_fetch</code>：每次加载在首个 group 分配并注册两块 GPU staging buffer（各为最大 load group 大小），下一组的 RDMA 读与当前组拷入 shard + FSDP all-gather 重叠，加载结束即释放；<strong>#6656</strong> 再把这两块 buffer 从&quot;最大 group 大小&quot;（Qwen3.8-Flash-Next 的常驻 <code>NGramTable</code> 组要 2 × 12–48 GiB/rank）改成固定 <strong>2 × 1 GiB</strong> 的 <code>DoubleBufferedReader</code>，按 chunk 切张量、双缓冲交替读与拷（无计算变化，单测 <code>rtol=0, atol=0</code>）。实测（Qwen3.5-27B、DAPO-Math、GB300、4 个 generator、6 步）：相对 main，generator 峰值 RSS <strong>80.75 → 6.24 GiB</strong>，稳态拉取 <strong>1.53–1.62 s → 1.06–1.21 s</strong>，首拉 1.46 → 1.38 s；GPU staging buffer 占 4.74 GiB（仅加载期间），generator 设备峰值 254.45 → 259.20 GiB、PyTorch 峰值分配 52.89 → 57.62 GiB。代价与边界：#6656 相对 #6237 单独跑时稳态拉取略慢（1.21–1.31 vs 1.17–1.24 s；有效速率 164–178 vs 174–184 GB/s），换来的是有界显存；<code>gpu_fetch</code> 仍不支持量化参数；整步 <code>tok/s</code> 被 rollout 长度（33–139 s）噪声支配，不能当收益看。</p>
-<p class="kan"><strong>看点</strong>：生成侧为了一个&quot;能拉权重&quot;的旧约束在主机内存里养着一份完整模型——改成 GPU 直读 + 双缓冲后，省下的 75 GiB 主机内存比省下的 0.5 s 更值钱。</p>
+<p class="kan"><strong>Insight</strong>：生成侧为了一个&quot;能拉权重&quot;的旧约束在主机内存里养着一份完整模型——改成 GPU 直读 + 双缓冲后，省下的 75 GiB 主机内存比省下的 0.5 s 更值钱。</p>
 <h2 id="10-机器人世界模型-RL-后训练改成物理感知前缀树：每次更新最快-9-0×，真机成功率-40-→-65">10. 机器人世界模型 RL 后训练改成物理感知前缀树：每次更新最快 9.0×，真机成功率 40% → 65%</h2>
 <p class="meta-row"><strong>来源</strong>：arXiv 2612.19717（KeyTree）· 2026-12-15</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.19717">https://arxiv.org/abs/2612.19717</a></p>
 <p class="meta-row"><strong>方向</strong>：具身 · 世界模型 RL 后训练</p>
+<p class="meta-row"><strong>关键概念</strong>：KV cache · prefix cache</p>
 <p>交互式机器人世界模型做 RL 后训练时，整段 rollout 都自回归生成、全量反传，但物理关键帧很稀疏——多数帧信号很小却和关键帧一样贵。KeyTree 把每个 clip 的 rollout 组织成<strong>物理感知前缀树</strong>：以关键帧为根，共享前缀只生成一次、只反传一次，rollout 共用一份 KV cache，只在叶子物理结果可能分岔处开分支；由于共享偏向&quot;晚分岔&quot;、而晚分岔会收窄 reward 的方差，它按 clip 决定何时分支（speculative fork：探针结果不同才保留分支）以及在哪里注入噪声（noise head 预测 reward 敏感区域）。实测（1B 参数 DROID 世界模型，帧数与计分步数和 vanilla GRPO 相同）：每个更新最快 <strong>9.0×</strong>；在世界模型里经 KeyTree 后训练的策略真机试验成功率 <strong>65.0%</strong>，同一策略在预训练世界模型里训练为 <strong>40.0%</strong>。代价与边界：9.0× 是&quot;每次更新最快&quot;而非平均值，摘要未给平均幅度与逐任务分解；评测是 1B 世界模型 + 真机试验成功率，未给训练总算力，也未讨论换任务时分支判定与 noise head 的迁移性。</p>
-<p class="kan"><strong>看点</strong>：世界模型的 rollout 和推理服务的 prefix cache 是同一个结构——把&quot;共享前缀只算一次&quot;用到 RL 反传上，省的是最贵的那段视频 token 生成与反传。</p>
+<p class="kan"><strong>Insight</strong>：世界模型的 rollout 和推理服务的 prefix cache 是同一个结构——把&quot;共享前缀只算一次&quot;用到 RL 反传上，省的是最贵的那段视频 token 生成与反传。</p>
 <hr>
 <h2 class="section-head" id="加刊-·-PyTorch-Megatron-训练加速">加刊 · PyTorch / Megatron 训练加速</h2>
 <p><strong>加刊理由</strong>：基础配额内训练位已满（torchtitan #6326、Megatron Bridge #7353、NexTron），但 Megatron-LM 当日另有一条带 16 / 256 GPU 双规模表格、机制完全独立的训练加速——#10739 把 GTP 的普通 wgrad reduce-scatter 统一到 <code>rs_stream</code> 并在发射时记录完成事件，Full-Iteration CUDA Graph 下 256 卡步时 −5.21%、吞吐 +5.49%，RS/compute 重叠从 0.6% 回到 56.7%。它与 Bridge #7353 不同仓库、不同机制、不同瓶颈（通信重叠 vs 内核融合 / 路由），符合溢出规则。仅 1 条够格：Megatron-LM #8841（GB300 wide-residual 融合核）只有 kernel 级 %DRAM 表、没有端到端步时，且与 #10739 同仓库，按加刊&quot;不同仓库&quot;约束留下期；#7917（batch-invariant GDN/GDP）自述&quot;精确算术仍慢于原生 FLA&quot;，属一致性功能而非纯加速，留待用；TE #3853 已占基础 kernel 位。</p>
@@ -411,8 +421,9 @@
 <p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM #10739 · 2026-12-16</p>
 <p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/10739">https://github.com/NVIDIA/Megatron-LM/pull/10739</a></p>
 <p class="meta-row"><strong>方向</strong>：训练框架 · Megatron-LM（GTP 通信重叠）</p>
+<p class="meta-row"><strong>关键概念</strong>：CUDA graph · GTP · reduce-scatter · Megatron · NCCL · MXFP8</p>
 <p>#9746 让 Full-Iteration CUDA Graph 下的普通 RS 直接发射、不再有 NCCL <code>Work</code> 句柄，但 <code>_wait_reduce_scatter</code> 到 drain 时才记录 <code>W_prev.rs_event</code> 与 wgrad ring slot 的 <code>ready_event</code>——此时 <code>W_curr</code> 的 RS 已经排在同一条 <code>rs_stream</code> 上，等 <code>W_prev.rs_event</code> 的计算被 <code>RS(W_curr)</code> 挡住，整迭代 CG 的 RS/compute 重叠塌到约 0.6–0.7%。本 PR 把 <code>rs_event</code> 与 <code>slot.ready_event</code> 改到 <code>_reduce_scatter</code> 内的<strong>发射时刻</strong>记录（用 <code>_rs_completion_recorded</code> 防止 wait 路径重复记），并把 eager / partial-CG / full-Iter CG 的普通 RS 统一为 <code>async_op=False</code> 直接发到 <code>rs_stream</code>（同步路径发到调用流），移除 <code>should_dispatch_on_gtp_stream()</code>；延迟 FP32 累加的 RS 保留原来的异步 <code>Work</code> 生命周期。实测（NT4-Ultra 生产代理配置：Adam、MXFP8、<code>--gtp-remat-nccl-ub</code>；基线 #10571；非确定性、预热、ABBA 交错）：16-GPU Full-Iter CG 步时 <strong>364.8 → 346.2 ms（−5.12%）</strong>、吞吐 944.2 → 995.2 TFLOP/s/GPU（+5.40%）、RS/compute 重叠 <strong>0.7% → 39.9%</strong>；256-GPU Full-Iter CG 步时 <strong>1885.4 → 1787.2 ms（−98.2 ms/step，−5.21%，ABBA 合并 −5.53%）</strong>、吞吐 1192.2 → 1257.7 TFLOP/s/GPU（+5.49%，ABBA +5.85%）、RS 重叠 <strong>0.6% → 56.7%</strong>，暴露的 GTP RS 134.8 → 65.7 ms、总暴露通信并集 361.7 → 211.4 ms（−150.4 ms），计算侧 28,897 个 kernel 完全相同。峰值显存 +0 B；确定性模式下 16 / 256 卡的 LM loss、grad norm、param norm、<code>num_zeros</code> 与基线逐位相同（Δ=0）。代价与边界：收益只在 Full-Iteration CUDA Graph 兑现，eager 16 卡仅 −0.52%、256 卡 +0.17%（噪声内）；只覆盖普通 RS（FP32 累加 RS 不变）；数据来自 NT4-Ultra 代理配置而非全量客户配方；4×GB300 上 18 个 GTP 测试文件 256 例通过。</p>
-<p class="kan"><strong>看点</strong>：同一个&quot;直接发射&quot;改动把工作流拆对后，性能反而更好或更差，全看完成事件在发射时记还是 drain 时记——这 150 ms 的暴露通信是从时间线上抠出来的。</p>
+<p class="kan"><strong>Insight</strong>：同一个&quot;直接发射&quot;改动把工作流拆对后，性能反而更好或更差，全看完成事件在发射时记还是 drain 时记——这 150 ms 的暴露通信是从时间线上抠出来的。</p>
 <hr>
 <h2 class="section-head" id="今日一句话">今日一句话</h2>
 <p>MoE 的合并舍入（torchtitan #6326）和 VLM 的 padding 路由（Bridge #7353）说明&quot;数值与浪费&quot;都还能换速度，NexTron 则把训练状态的住处从 HBM 搬到 RAM；而 FlashInfer 的 10× autotune、vLLM 的启动重叠与 FlashFix 的热备接管提醒我们——今天最确定的一类收益，不是让稳态更快，而是把那些每天都要付的启动、调优与失败时间拿回来。</p>
