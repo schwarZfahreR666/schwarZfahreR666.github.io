@@ -1,0 +1,868 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.jpeg">
+  <link rel="icon" href="/img/favicon.jpeg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="schwarZfahreR">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="TorchInductor 一个 8-PR ghstack 清掉调度器&#x2F;代码生成里的二次复杂度：AdamW 600 参数编译 CPU 时间 192 → 95 s、1200 参数 618 → 218 s，ResNet-152 107 → 92 s、ViT-L 33 → 30 s、…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Infra 日报 2026-12-27">
+<meta property="og:url" content="https://schwarzfahrer666.github.io/2026/12/27/ai-infra-daily-2026-12-27/index.html">
+<meta property="og:site_name" content="白嫖笔记">
+<meta property="og:description" content="TorchInductor 一个 8-PR ghstack 清掉调度器&#x2F;代码生成里的二次复杂度：AdamW 600 参数编译 CPU 时间 192 → 95 s、1200 参数 618 → 218 s，ResNet-152 107 → 92 s、ViT-L 33 → 30 s、…">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-27T13:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-27T13:40:36.157Z">
+<meta property="article:author" content="schwarZfahreR">
+<meta property="article:tag" content="AI Infra">
+<meta property="article:tag" content="日报">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>AI Infra 日报 2026-12-27 - 白嫖笔记</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1749284_hj8rtnfg7um.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/font_1736178_lbnruvf0jn.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/infra-daily.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"schwarzfahrer666.github.io","root":"/","version":"1.9.7","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"woyaola":null,"cnzz":null,"leancloud":{"app_id":"zZD4dEz6UfSSKIFna0oqLh4D-gzGzoHsz","app_key":"lAoUB8QTCE6hxhyweLiMljPv","server_url":null,"path":"window.location.pathname","ignore_local":false}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+  
+
+  
+    <!-- Google tag (gtag.js) -->
+    <script async>
+      if (!Fluid.ctx.dnt) {
+        Fluid.utils.createScript("https://www.googletagmanager.com/gtag/js?id=", function() {
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+          gtag('config', '');
+        });
+      }
+    </script>
+  
+
+  
+
+  
+
+  
+
+  
+    
+  
+
+
+
+  
+<meta name="generator" content="Hexo 7.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong class="navbar-title">白嫖笔记</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="AI Infra 日报 2026-12-27"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-27 21:30" pubdate>
+          2026年12月27日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          7.7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          65 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="leancloud-page-views-container" class="post-meta" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="leancloud-page-views"></span> 次
+        </span>
+        
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">AI Infra 日报 2026-12-27</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月27日 晚上
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <blockquote>
+<p><strong>速览</strong></p>
+<ul>
+<li>TorchInductor 一个 8-PR ghstack 清掉调度器/代码生成里的二次复杂度：AdamW 600 参数编译 CPU 时间 192 → 95 s、1200 参数 618 → 218 s，ResNet-152 107 → 92 s、ViT-L 33 → 30 s、Llama-64 层 99 → 89 s，每编译指令数最多 −57.7%，行为等价。</li>
+<li>Megatron-LM 两条：精度感知分块 offload 改成延迟逐分片反缩放 + 精确字节 pinned 缓冲，8×B300 保存峰值 +34.49 → +0.014 GiB/rank（−99.96%）、总保存 −23~28%，训练步时不变；RL 选中 token 对数概率改 Triton 流式计算，GRPO 整步 −8.7%~−18.8%、单算子 68.3 → 6.7 ms（10.15×），逐位一致。</li>
+<li>非 LLM 推理两笔：SGLang 在 B200 上把扩散 NVFP4 GEMM 默认后端从 trtllm 换成 cutlass/cuDNN（25/25 形状 1.07–4.99×，Qwen-Image 端到端 −8.99%、Wan2.2 −5.29%，逐位一致）；FlashInfer 的 experimental <code>SharedPagedDecode</code> 在 CUDA Graph 重放中从页表发现共享 KV 跨度（树状负载 452.5 → 95.4 µs，交错树 8.6×）。</li>
+<li>另有四笔：vLLM 在 gfx942 上给 Gemma-4 hd512 解码做共享前缀 cascade（c512 输出 +16.7–19.5%、隔离注意力 −47.5%）；torchao 给 CPU 补 AVX-512 NVFP4 线性和动态 scaled_mm（M=1 928–1436×，FP4×FP4 从 NotImplementedError 到 2 TFLOPS）；分离式异步 RL 的节点配比比 W_max 更要紧（吞吐 1.80–2.15×、AIME 达标快 1.47–2.24×）；Strassen 类亚立方矩阵乘进 LLM 训练/推理（H200 训练 −12%、prefill P90 −28%）；28nm 触觉-控制处理器 4.6 ms / 1.4 mJ 闭环，能效 62× 旗舰 AI MCU。</li>
+<li>加刊 3 条：torchtitan 让 GraphTrainer 能跟踪紧凑 DeepEP 并把 dispatch/combine 拆成 launch/wait 重叠（8×H200 DeepSeek-V3 16B 反向 −3.69%、吞吐 +3.82%，逐位）；NeMo-RL 给 top_k+top_p 采样加 O(K) 快路径（fp32 5.43×、显存 −47%，逐位）；Megatron-LM 分块学生 softmax 让缓存 top-k KL 蒸馏 20,480 token 从 OOM 到 54.5 GiB。</li>
+</ul>
+</blockquote>
+<h2 class="section-head" id="本期总览">本期总览</h2>
+<p>本期 10 条正文 + 加刊 3 条。配比：训练框架与训练系统 3（PyTorch 置顶 pytorch/pytorch #211254 栈、Megatron-LM #10934、Megatron-LM #10924）、推理框架与服务 2（SGLang #61565 扩散 NVFP4、FlashInfer #11386 共享 KV 跨度 cascade）、算子 kernel / 编译器 2（vLLM #68721 ROCm hd512 cascade、torchao #5276 CPU NVFP4，加刊 torchtitan #5315 属训练系统侧）、集合通信 / 网络 1（Async RL Done Right 2612.39594）+ 存储 / 数据路径 1（Megatron-LM #10934 的 checkpoint offload/保存主机内存路径，与训练系统计同一条不重复列）、算法 / 模型结构 1（SubCubic-LLM 2612.40290）、智驾 / 具身 / 非 LLM 2（SGLang #61565 扩散世界/图像模型、28nm 触觉-控制处理器 2612.40755；另 FlashInfer #11386 属通用推理非 LLM 场景）。一手工程来源 7 条（pytorch/pytorch #211254、Megatron-LM #10934 / #10924、SGLang #61565、vLLM #68721、FlashInfer #11386、pytorch/ao #5276，加刊 torchtitan #5315、NeMo-RL #5900、Megatron-LM #10926 共 10 条），arXiv 3 条（2612.39594、2612.40290、2612.40755）。</p>
+<p><strong>时间与轮换说明</strong>。周日 21:30，arXiv 无新批次，最新仍是 12/25 批次（12/24 提交），本期 3 篇论文都取自 12/23–24 提交、尚未用过的存量。PyTorch 置顶位继续留在编译栈，但换向到「编译期本身」：8 个 PR 全是 Inductor 调度器里重复的集合减法 / 符号比较 / 祖先扫描 / 哈希，不碰运行期融合，收益覆盖 AdamW（参数越多越大）、ResNet-152、EfficientNet-B5、ViT-L、Llama，属于小模型与优化器状态多场景都能吃的编译栈条目。GitHub 侧 12/26–27 更新：pytorch/pytorch 该栈 8 个 PR 全部已通过自动评审、待合入；Megatron-LM 20+ 条更新中带隔离数字的为 #10934（offload 保存峰）、#10924（RL logprob）、#10926（蒸馏峰值）、#11008（推理 CUDA Graph 复用，非训练）；torchtitan #5315（GraphTrainer DeepEP 重叠）带完整两段消融；NeMo-RL #5900（采样 O(K)）带 B200 微基准；torchao 仅 #5276 带性能数字。vLLM 今日更新上百条但多为 KV Offload 系列与 bugfix，保留 #68721 为唯一 vLLM 条目（同仓库限额），#76924（WeightVault 零 CUDA 权重 L1 缓存：4×GB200 重启 /health 615.68 → 461.37 s、load_model 278 → 61 s）因同仓库限额留待用。</p>
+<p><strong>加刊 3 条</strong>。基础 10 条之外，PyTorch / Megatron 生态当日够格且机制、仓库互不重叠的三条，均为训练加速：① torchtitan #5315 给 GraphTrainer 补紧凑 DeepEP 的 fake kernel 与 launch/wait 拆分，用 FX pass 把 shared experts 和专家 wgrad 挪进通信窗口（8×H200 反向 step −3.69%、+3.82% 吞吐，峰值 +806 MiB，逐位）；② NeMo-RL #5900 把 top_k+top_p 采样从全词表排序改成 top-K 快路径（fp32 5.43×、显存 −47%，平局/NaN 回退保证逐位）；③ Megatron-LM #10926 用分块归一化的自定义 autograd 函数去掉缓存 top-k KL 蒸馏的 dense fp32 中间量（A800 16K 峰值 −33%、20,480 token 从 OOM 到 54.5 GiB）。三条分属 MoE 通信重叠编译 pass、RL 采样算法、蒸馏显存，不凑满 5。</p>
+<p>缺口与让位：基础配额 10 条满；集合通信未单列（与存储各 1 条，Megatron #10934 兼具存储路径属性）；算法仅 1 条且为摘要口径（SubCubic-LLM 正文逐模型数字未细列）。其他让位 / 待用：Megatron-LM #10997（MFSDP v2 提前 staging 参数梯度，无端到端数字）、#10924/#10926 之外 #11033（force_all_reduce）、#10623（batch-invariant sigmoid 路由梯度）；torchtitan #5550（Dist-MoE PP activation slot，仅 planner 规划字节 110.1 → 81.1 GiB，未实测）、#6996（loss TP all-reduce 合并，仅 CPU gloo 1.24–1.45×）；torchao #5272 / #5275 / #5277（int64 溢出修正，无性能数字）；vLLM #76924（见上）、#78263（长 prompt 复用完整块哈希跨度：256K+1024 170 → 162 ms、512K+1024 272 → 240 ms，幅度小）、#76924 之外的 KV Offload 多进程系列；FlashInfer #10112（SM120 NVFP4 MoE 确定性解码核 1.76–2.00×，已 closed 状态不明）、#11381（复用 workspace 计数，正文数字被折叠）、#10085（融合 TRT-LLM allreduce 去 view：H20 融合 23.90 → 18.91 µs）；TRT-LLM #24699（Kimi K3.1 helix8 小步融合，仅 +0.3–1.3% 且未在本分支复测）、#24018（Nemotron Shortcut 8 个 sibling PR 的总接线，模型绑定过重）；arXiv 存量：MF-OPD 2612.41128（多任务 Flow VLA 在线蒸馏，仿真 +19.3% / 真机 +36.7%，仅精度无系统数字）、SluiceKV 2612.39579（TTFT 达标 91.46 → 94.38%、读量 −37.4%，写入与 ITG p95 变差）、MimicNow 2612.39768、ORIGIN-0 2612.40796、NetScribe 2612.40615、DiffTau 2612.40433、ABA 加速 2612.40245。</p>
+<p>三个判断：</p>
+<ol>
+<li><strong>编译期正在成为训练加速的一等对象，而且它不靠新 kernel</strong>。Inductor 这 8 个 PR 每一个都只是把「每次都重算」换成「只算变的那一个」：foreach kernel 增量合并从对全部成员重算 reads/writes 减法改成只对同时被写的缓冲查表（AdamW 600 参数一次编译的 680 万次哈希剩 1.2 次）；融合检查从读更少的节点出发；lane epilogue 先按形状分组再查上游 reduction（EfficientNet-B5 为了找 111 组扫了 176,291 个祖先）。单项 3–8%，整栈在 AdamW 1200 参数上把 618 s 编译压到 218 s，在视觉模型上也有 10–16%。对团队的含义是：小模型、多任务头、参数多的优化器，<code>torch.compile</code> 的墙钟常常卡在 CPU 的调度器里而不是 GPU 上，这类上游修复比换 kernel 更普适。</li>
+<li><strong>训练系统的内存账今天全在「保存与蒸馏的中间量」上，且都能用一次性代价换回</strong>。Megatron #10934 把保存期 FP32 副本从 sharded_state_dict 阶段推迟到写盘逐分片 materialize，再顺手把 pinned 缓冲按精确字节分配（3×2^k 形状下 48→64 MiB 的取整在 87 桶上永久占 +33.3% RSS），结果保存峰值从 +34.49 GiB/rank 掉到 +0.014 GiB，save 还快了 23–28%，训练步时零变化；#10926 的蒸馏峰值则卡在「为了 gather K 个值而保存的 dense fp32 指数」，用自定义 autograd 把归一化限制到选中条目，16K token 直接省 33%、20,480 token 从 OOM 到跑通。两者共同点：不改模型、不改精度、不改数据格式，只是不把中间量整份留在内存里。</li>
+<li><strong>非 LLM 与推理侧今天的红利来自「默认值」和「共享结构」</strong>。SGLang #61565 没写一个 kernel，只是把 B200 上扩散模型的后端默认从面向小 batch LLM decode 的 trtllm 换成 cutlass/cuDNN，25/25 扩散形状 1.07–4.99×、端到端 −9%；vLLM #68721 与 FlashInfer #11386 从两个方向处理同一件事——多个请求共享的前缀 KV 被重复读：前者在 MI325X 的 decode 核里按组只算一次共享前缀（c512 +16.7–19.5%、隔离 −47.5%），后者在图重放时直接从 paged 页表发现共享跨度（树状 452.5 → 95.4 µs、256 请求 1835.8 → 526.0 µs）。加上 28nm 触觉处理器把传感器到执行器的环路压到 4.6 ms / 1.4 mJ，今天四笔非 LLM 都在说明：红利不在更大的模型，在默认后端、共享前缀和专用硅片。</li>
+</ol>
+<span id="more"></span>
+<h2 id="1-TorchInductor-编译期-8-个-PR-清掉二次复杂度：AdamW-1200-参数编译-CPU-时间-618-→-218-s，ResNet-152-107-→-92-s">1. TorchInductor 编译期 8 个 PR 清掉二次复杂度：AdamW 1200 参数编译 CPU 时间 618 → 218 s，ResNet-152 107 → 92 s</h2>
+<p class="meta-row"><strong>来源</strong>：pytorch/pytorch #211254（ghstack 8 个 PR：#211251、#211252、#211253、#211254、#211255、#211262、#211263、#211264）· 2026-12-27 更新（open，8 个均已通过自动评审）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/pytorch/pull/211254">https://github.com/pytorch/pytorch/pull/211254</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch（编译栈 · TorchInductor 编译期）</p>
+<p class="meta-row"><strong>关键概念</strong>：TorchInductor · 编译时间 · ForeachKernelSchedulerNode · sympy · 融合检查 · MemoryDep 哈希</p>
+<p>一个 <code>foreach</code> 核接收用其输出的节点时，每加一个成员就重建调度节点并重走全部成员：reads/writes 减法与未满足依赖各对每个 read 哈希一次（哈希 <code>MemoryDep</code> 等于哈希它的 sympy 索引与尺寸），未满足依赖甚至在 <code>set_read_writes</code> 之后又算一遍；<code>fuse_two_nodes</code> 无论日志开没开都拼两个节点的名字，而核名字由全部成员名字拼成。整栈 8 个 PR 把这类二次开销逐一砍掉：减法改为复制集合保留哈希、只查同时被写的缓冲（AdamW 600 参数一次编译 680 万次哈希剩 1.2 次）；融合的两个检查从读更少的节点出发；lane epilogue 候选先按形状分组再扫祖先 reduction（EfficientNet-B5 曾扫 176,291 个祖先只为 111 组）；静态 shape 图不搜符号；<code>getitem</code> 只查自己被更新的项与 origins；整数尺寸比较不走 sympy；输出名只收一次。整栈实测（A100，每次编译=C++ 包装+前反向编译）：AdamW 1200 参数 CPU 时间 618 → 218 s、600 参数 192 → 95 s；ResNet-152 107 → 92 s（指令 −14.4%）、EfficientNet-B5 354 G → 297 G（−16.0%）、ViT-L 33 → 30 s（−10.1%）、Llama-64 层 99 → 89 s（−8.9%）；AdamW 1200 参数指令 −57.7%。行为等价（新旧并排跑 16,287 次减法与 4,648 次节点状态、ResNet/ViT-L/Llama/AdamW 编译对照一致）。代价：open 待合入；只省编译期，运行期图不变；大模型单次编译收益约 9–10%，瓶颈若是 C++ 代码生成不在覆盖范围。</p>
+<p class="kan"><strong>Insight</strong>：小模型、多任务头、参数多的优化器上 <code>torch.compile</code> 的墙钟常常卡在 CPU 调度器而不是 GPU——这类「把对全成员的重算改成只算增量」是上游修复，不换 kernel、不改模型，所有模型一起受益；自己做编译缓存或长驻训练时，值得先用指令数而非 CPU 时间评估同类改动。</p>
+<h2 id="2-Megatron-LM-把精度感知分块-offload-的保存峰值从-34-5-GiB-rank-压到-0-014-GiB：延迟逐分片反缩放-精确字节-pinned-缓冲">2. Megatron-LM 把精度感知分块 offload 的保存峰值从 34.5 GiB/rank 压到 0.014 GiB：延迟逐分片反缩放 + 精确字节 pinned 缓冲</h2>
+<p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM #10934 · 2026-12-27 更新（open，8 commits，接续 #10874）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/10934">https://github.com/NVIDIA/Megatron-LM/pull/10934</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · Megatron（优化器状态 offload · checkpoint 保存 / 主机内存路径）</p>
+<p class="meta-row"><strong>关键概念</strong>：ChunkedOptimizerStateOffloader · precision-aware moments · deferred unscaling · pinned CPU buffer · VmHWM · torch_dist checkpoint</p>
+<p>3×2^k 形状（hidden 6144）的大 MoE 用 TE precision-aware 优化器矩（fp16/bf16）+ ChunkedOptimizerStateOffloader 时，保存阶段有两笔主机内存尖峰：<code>sharded_state_dict</code> 对每个参数立即 <code>get_unscaled_state()</code>，写盘前生成全模型 FP32 CPU 副本；pinned 缓冲按 2 的幂取整（48 MiB → 64 MiB），在 3×2^k 形状下永久多占 33.3% RSS。PR 改成写 <code>torch_dist</code> 时由 <code>MCoreSavePlanner.transform_object()</code> 逐分片 materialize（<code>DeferredUnscaledTensor</code> 暴露 checkpoint dtype/shape 并延迟反缩放），pinned 内存改用 <code>cudaHostAlloc</code> 按精确字节分配（仅非 2 的幂、≥1 MiB），并针对 upstream 写器保留做流式 <code>TORCH_SAVE</code> 规避。8×B300、16L×8E/rank、H=6144、EP8、4.870B 参数/rank（27.03 GiB 逻辑状态、87 桶）：offload 后 RSS 增量 +36.12 GiB（1.336×）→ +27.10 GiB（1.003×）；保存 RSS 峰值 +34.49 → +0.014 GiB/rank（−99.96%），节点峰值 719.4 → 365.6 GiB；峰值 VmHWM 76.67 → 33.18 GiB（−56.7%）；<code>sharded_state_dict</code> 24.40 → 0.017 s，sharded_sd+save 合计 117.60 → 90.37 s（−23.2%，bf16 −27.6%）；train_step 中位 1100.80 → 1101.43 ms 不变，磁盘仍写 FP32、<code>verify_load=True</code> 位精确。代价：open；只测单节点 1/2/8 卡同步写器与 nvrx 0.7.1 异步路径，未直接验证多节点保存/加载。</p>
+<p class="kan"><strong>Insight</strong>：大规模 MoE 训练里主机 OOM 常常发生在 checkpoint 保存前那几十秒；把反缩放推迟到写盘分片粒度、把 pinned 分配从 2 的幂改成精确字节，是不改训练步时却把保存峰值压到 1/2000 的样板——任何做优化器状态 offload / 异步保存的栈都值得照这套顺序查一遍。</p>
+<h2 id="3-Megatron-LM-用-Triton-流式计算-RL-选中-token-对数概率：GRPO-整步-−8-7-−18-8-，单算子-68-3-→-6-7-ms">3. Megatron-LM 用 Triton 流式计算 RL 选中 token 对数概率：GRPO 整步 −8.7%~−18.8%，单算子 68.3 → 6.7 ms</h2>
+<p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM #10924 · 2026-12-27 更新（open，1 commit）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/10924">https://github.com/NVIDIA/Megatron-LM/pull/10924</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · Megatron（RL · 词表并行 logprob 内核）</p>
+<p class="meta-row"><strong>关键概念</strong>：词表并行 · log-softmax · Triton · 选中 token logprob · GRPO · 分块回退</p>
+<p>原生 RL 路径在词表切分后，每个 rank 仍要把 chunk 转 fp32、写出完整 log-softmax 再回读每行一列拿归一化项，反向再走几遍这些 chunk——只为选中的一个 token。PR 用 Triton 前向每行读两遍本地 logits、保持 fp32 归约（每 lane 4 值成组以贴合 CUDA log-softmax 归约序），反向每 tile 先读自身 logits 再写梯度、调用方拥有输入时可原位复用；仅对连续 CUDA fp16/bf16、输出 dtype 一致、分片宽为 4 的倍数且 ≥16,384 生效，其余（含 batch-invariant fp32 输出、无 Triton）回退分块路径。2×A800 80GB BF16 GRPO 整步（get_logprobs + GRPO loss + 反向 + 梯度同步 + fused AdamW）：Qwen2.5-0.5B 4K TP1×DP2 200.867 → 165.757 ms（−17.48%）、Qwen3-0.6B 274.560 → 239.552（−12.75%）、Qwen2.5-0.5B 8K 367.258 → 298.215（−18.80%）、Qwen3-0.6B 8K 571.084 → 501.741（−12.14%）；TP2 4K 142.498 → 124.800（−12.42%）/ 195.010 → 178.103（−8.67%）。选中 token 单算子 TP=2、词表 151,936、16,384 行 BF16：前反向 68.273 → 6.727 ms（10.15×），每 rank 峰值 −512 MiB；确定性 setup 下 5 步 logprob/loss/梯度范数/主权重逐位一致。代价：open；收益依赖注意力后端——换成未融合 TE attention 时整步只剩 −3.12% / −1.19%；未跑全量 CI。</p>
+<p class="kan"><strong>Insight</strong>：RL 后训练里「只为拿一个概率却写满词表 softmax」是典型固定开销，同类路径（GRPO/DAPO logprob、KL、top-k 蒸馏）都可照搬「读两遍、只留归约统计量」；但 10–18% 是含注意力与优化器的整步数字，注意力后端一换就缩水，评估 RL 加速时必须连同基线后端一起报。</p>
+<h2 id="4-SGLang-在-B200-上把扩散模型-NVFP4-GEMM-默认后端从-trtllm-换成-cutlass-cuDNN：25-25-形状快-1-07–4-99×，Qwen-Image-端到端-−9-0">4. SGLang 在 B200 上把扩散模型 NVFP4 GEMM 默认后端从 trtllm 换成 cutlass/cuDNN：25/25 形状快 1.07–4.99×，Qwen-Image 端到端 −9.0%</h2>
+<p class="meta-row"><strong>来源</strong>：sgl-project/sglang #61565 · 2026-12-27 更新（open，3 commits）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/sgl-project/sglang/pull/61565">https://github.com/sgl-project/sglang/pull/61565</a></p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · 扩散模型（非 LLM · NVFP4 GEMM 后端）</p>
+<p class="meta-row"><strong>关键概念</strong>：NVFP4 · SM100 · CUTLASS · cuDNN frontend · trtllm backend · 扩散 DiT · 128×4 TMA swizzle</p>
+<p>SM100 上 <code>get_modelopt_flashinfer_fp4_backend()</code> 原先对所有非 SM120 GPU 默认 <code>trtllm</code>——那是面向小 batch LLM decode（M=1..64）的 1-CTA 128×128 tile，还要求专用权重布局。B200 上对扩散 DiT 形状（M=1..75,600）实测：<code>cutlass</code> 在 25/25 形状胜 trtllm（1.07–4.99×），与 trtllm 逐位一致（torch.equal，max_abs=0）、零 JIT 编译延迟、零额外显存；<code>cudnn</code> 与 cutlass 共用 128×4 TMA swizzle 权重，大 M（M≥16,384 且 M·N·K≥2e11）再快 15–29%（5,700–6,160 TFLOPS，1.74–2.78× over trtllm）。PR 只改平台分派：SM100 默认 cutlass，大形状自动派 cuDNN，不新增开关。端到端（同卡独立进程 ABBA）：Qwen-Image-2512 NVFP4 1328×1328 50 步 11.4373 → 10.4092 s（−8.99%，SNR 211×）、峰值显存 −84 MiB；Wan2.2-T2V-A14B NVFP4 1280×720 81 帧 10 步 93.3169 → 88.3767 s（−5.29%）、−100 MiB；Qwen-Image 三个种子输出 PNG 逐字节一致。代价：open；只覆盖 NVFP4 预量化路径，SM120 保持 auto、其他 GPU 保持 trtllm。</p>
+<p class="kan"><strong>Insight</strong>：同一套 NVFP4 权重在扩散形状上被「为 LLM decode 选的默认后端」拖慢数倍——非 LLM 推理栈里按实际 M 分布重选默认后端，比手写 kernel 便宜得多；做量化扩散 / 视频生成的团队，先把自己模型的后端在真实 M 分布上跑一遍，再决定要不要改 kernel。</p>
+<h2 id="5-vLLM-在-gfx942-上给-Gemma-4-的-hd512-解码加共享前缀-cascade：c512-输出吞吐-16-7–19-5-，decode-注意力-−47-5">5. vLLM 在 gfx942 上给 Gemma-4 的 hd512 解码加共享前缀 cascade：c512 输出吞吐 +16.7–19.5%，decode 注意力 −47.5%</h2>
+<p class="meta-row"><strong>来源</strong>：vllm-project/vllm #68721 · 2026-12-27 更新（open，6-PR stack 第 4 个，默认关）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/vllm-project/vllm/pull/68721">https://github.com/vllm-project/vllm/pull/68721</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · AMD ROCm（注意力 · 共享前缀 cascade）</p>
+<p class="meta-row"><strong>关键概念</strong>：ROCm · gfx942 · MFMA · head_dim 512 · cascade attention · prefix caching · CUDA graph</p>
+<p>Gemma-4 的 7 层全注意力（head_size 512、GQA 8Q/2KV）在 MI300X/MI325X 上走通用 Triton unified-attention。agentic 多轮流量形成分叉树，实测一个 decode step 读的 hd512 KV 字节 67.9% 在请求间重复；PR 在 split-KV decode 上把同组共享前缀只算一次（组员打包进 16 个 MFMA 列），私有尾部仍走 split-KV，部分和在 log-sum-exp 空间精确合并；分组在 CPU 按块表排序取相邻最长公共前缀（512 请求约 0.7 ms），描述符经 pinned 缓冲写入静态设备缓冲以保住整图回放。MI325X、gemma-4-E4B TP=1、coding-agent trace（AIPerf，A/B/A 噪声 0.7–1.3%）：c512 输出 tok/s 2232/2203 → 2651/2598（+16.7–19.5%）；隔离 decode 注意力 10.77 → 5.65 ms（−47.5%）；GSM8K 均值 0.2718 → 0.2734 持平，max-abs ≤9.8e-4（fp32 累积噪声级）。同 stack 前 5 个 PR 端到端：c256 1154 → 2074 tok/s（+80%）、c128 830 → 1267（+53%）、c64 517 → 820（+59%）。代价：仅纯 decode 步生效（max_query_len==1）、gfx942 专用、默认关且依赖 <code>VLLM_GEMMA4_HD512_DECODE=1</code>；尚未在当前 main 复测、无新增单测。</p>
+<p class="kan"><strong>Insight</strong>：前缀缓存让请求省了 prefill，但 decode 仍按每个请求重复读共享前缀的 KV；把 cascade 做进 decode 核并保持整图回放，对长系统提示、多子 agent 并发的 agentic 负载是很直接的一块，对在 MI300/MI325 上跑 hd512 模型（Gemma-4 系）的团队尤其该按并发看这条曲线。</p>
+<h2 id="6-FlashInfer-在-CUDA-Graph-重放中从页表元数据发现共享-KV-跨度：树状负载-452-5-→-95-4-µs（4-7×），256-请求-1835-8-→-526-0-µs">6. FlashInfer 在 CUDA Graph 重放中从页表元数据发现共享 KV 跨度：树状负载 452.5 → 95.4 µs（4.7×），256 请求 1835.8 → 526.0 µs</h2>
+<p class="meta-row"><strong>来源</strong>：flashinfer-ai/flashinfer #11386 · 2026-12-27 更新（open，experimental）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/flashinfer-ai/flashinfer/pull/11386">https://github.com/flashinfer-ai/flashinfer/pull/11386</a></p>
+<p class="meta-row"><strong>方向</strong>：推理框架 · 共享 KV 注意力（cascade · CUDA Graph）</p>
+<p class="meta-row"><strong>关键概念</strong>：cascade attention · shared prefix · paged KV · CUDA graph replay · page table · split-KV decode</p>
+<p>现有 cascade 方案要么提前知道精确共享层级、要么每步按请求重排；PR 提出 <code>prepare_shared_paged_decode</code>（SharedPagedDecode 后端）：规划阶段直接从 paged KV 的页表元数据发现共享跨度并拍快照，再用 CUDA 的 plan/attend/merge 三个核做 split 部分和 + LSE 合并，规划与执行都能被 CUDA Graph 捕获。RTX 5070 Laptop（SM120、BF16、bs32、16 Q/8 KV heads、hd128、page 16）CUPTI 每层耗时：树状 4096 root + 4×512 分支 452.5（FA2）/ 105.7（手写 cascade 精确层级）→ 95.4 µs；六层 358.8 → 152.2；交错请求树 487.4 → 56.4（约 8.6×）；128 请求跨 16 缓存 prompt 841.5 → 453.1；256 请求 1835.8 → 526.0；512 请求（4Q/2KV）725.4 → 178.4；纯私有 4,624 token 不进 cascade 1714.4（FA2 1742.2，持平）。代价：experimental（需显式后端或 <code>FLASHINFER_ALLOW_EXPERIMENTAL_AUTO_BACKENDS=1</code>）；仅单张 SM120 工作站卡实测，部分形状不如手写 cascade（4 分支 128–384–640–896：122.9 vs 108.7）；服务端 e2e 未测。</p>
+<p class="kan"><strong>Insight</strong>：把「哪些请求共享哪些前缀」从离线调度问题变成图内可从页表自发现的一等能力，是 prefix caching 之后的下一层红利；多轮 agent 与系统提示共享严重的负载里，这类 kernel 化 cascade 直接砍掉 decode 的重复读取，后续值得盯它的多卡与 e2e 数据。</p>
+<h2 id="7-torchao-给-CPU-补-AVX-512-NVFP4-线性和动态-scaled-mm：M-1-928–1436×，FP4×FP4-从-NotImplementedError-到-2-TFLOPS">7. torchao 给 CPU 补 AVX-512 NVFP4 线性和动态 scaled_mm：M=1 928–1436×，FP4×FP4 从 NotImplementedError 到 2 TFLOPS</h2>
+<p class="meta-row"><strong>来源</strong>：pytorch/ao #5276 · 2026-12-27 更新（open，1 commit）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/ao/pull/5276">https://github.com/pytorch/ao/pull/5276</a></p>
+<p class="meta-row"><strong>方向</strong>：算子 kernel · CPU（torchao · NVFP4）</p>
+<p class="meta-row"><strong>关键概念</strong>：NVFP4 · AVX-512 BF16 · VDPBF16PS · E4M3FN scale · to_blocked swizzle · CPU 量化线性</p>
+<p>此前 CPU 上 <code>NVFP4Tensor</code> 的 weight-only linear 每次 forward 都整张反量化权重（16 核 Ryzen 9 7950X3D 上 46–180 ms），动态 NVFP4×NVFP4 直接抛 <code>NotImplementedError</code>。PR 新增两个 ATen CPU 算子（<code>USE_CPU_KERNELS=1</code> 构建，否则回退 Python）：<code>nvfp4_linear_cpu</code> 用 EO128 <code>[even64|odd64]</code> 激活预排 + 8 行 <code>VDPBF16PS</code>（或 FP32 FMA）+ 5 条 <code>VPERMT2B</code> 解 E4M3FN scale；<code>nvfp4_scaled_mm_cpu</code> 用精确整数 2a×（2w+12）8 行 <code>VPDPBUSD</code> 做动态双 FP4；零拷贝支持行主序 <code>[N,K/16]</code> 与 cuBLAS 128×4 swizzled scale（256 个字节值逐位，含 NaN/-0.0），<code>torch.compile(fullgraph=True)</code> 可追踪。实测（16 物理核无 SMT）：BF16×FP4 (1,4096,4096) 46.28 ms → 0.050 ms（928×）、(1,14336,4096) 179.58 → 0.125 ms（1,436×）、M=32 45.99 → 0.613 ms（75×）、M=128 46.96 → 2.168 ms（21.7×，1.98 TFLOPS）；FP4×FP4 四形状 0.041–2.149 ms（最高 2.00 TFLOPS）。代价：旧路径基线是「每次调用整张反量化」，小 M 的千倍数字不代表对比成熟 CPU GEMM；open，仅在带 AVX-512 BF16 的 x86 生效。</p>
+<p class="kan"><strong>Insight</strong>：CPU 上的 NVFP4 权重推理此前几乎只有「先反量化」一条路，把 E4M3 scale 解码和 VDPBF16PS 塞进 AVX-512 寄存器后，工作站/端侧 CPU 终于能直接用 FP4 权重；对在 x86 上做量化验证或 CPU 侧大批量单序列前向（评测采样、RL reward 模型）的团队是可立刻复用的积木。</p>
+<h2 id="8-异步-RL-先配节点比再限-staleness：更新吞吐-1-80–2-15×，300-步墙钟-−1-70–2-11×，AIME-达标快-1-47–2-24×">8. 异步 RL 先配节点比再限 staleness：更新吞吐 1.80–2.15×，300 步墙钟 −1.70–2.11×，AIME 达标快 1.47–2.24×</h2>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.39594 · 2026-12-23</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.39594">https://arxiv.org/abs/2612.39594</a></p>
+<p class="meta-row"><strong>方向</strong>：集合通信 / 网络 · 分离式异步 RL 的节点配比与滞后调度</p>
+<p class="meta-row"><strong>关键概念</strong>：disaggregated async RL · train:rollout 节点比 · weight staleness · 稳态排队 · GRPO · multi-turn agentic RL</p>
+<p>分离式异步 RL 把训练和 rollout 放到不同 GPU 节点，业界默认用最大权重滞后 W_max 控稳；作者指出滞后其实取决于 train:rollout 节点比（决定系统落在 train-bound 还是 rollout-bound），用稳态排队关系推导并在 59 次推理 RL（Qwen3-4B、Qwen3-30B-A3B）与多轮 agentic RL 上验证：rollout 不再是瓶颈后，放宽 W_max 在两种区间都不涨吞吐、train-bound 下反而增加滞后，而过紧的 W_max 会丢掉已完成 rollout。在 train-bound 配置上把节点比调到平衡点：稳态更新吞吐 +1.80–2.15×，300 步墙钟时间缩短 1.70–2.11×，达到目标 AIME 精度快 1.47–2.24× 且最终精度持平或更高，平衡点 rollout-bound 侧滞后约 2–3；59 次运行中 8 次崩塌全部出现在 train-bound 且滞后 &gt;15；按各运行早期步均值归一化的 train–rollout logprob 失配在全部 8 次崩塌前就给出预警；sample-level loss 比 token-level 更耐磨。代价：结论来自 Qwen3-4B / 30B-A3B 规模与受控节点配额，换模型规模或推理负载需重标平衡点。</p>
+<p class="kan"><strong>Insight</strong>：给「异步 RL 到底放几个 rollout 节点」一个可算的排队判据，而不是继续调 W_max：先按吞吐平衡节点比、再把 W_max 当上界，收益比盲调滞后上限大得多，也解释了为什么很多团队放松 staleness 没换来速度。</p>
+<h2 id="9-把-Strassen-类亚立方矩阵乘接进-LLM-训练与推理：H200-上训练最多快-12-、prefill-P90-−28-、decode-−10">9. 把 Strassen 类亚立方矩阵乘接进 LLM 训练与推理：H200 上训练最多快 12%、prefill P90 −28%、decode −10%</h2>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.40290 · 2026-12-24</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.40290">https://arxiv.org/abs/2612.40290</a></p>
+<p class="meta-row"><strong>方向</strong>：算法 / 模型结构 · 亚立方矩阵乘（训练与推理系统）</p>
+<p class="meta-row"><strong>关键概念</strong>：Strassen 类矩阵乘 · 亚立方复杂度 · 量化误差补偿 · 算子融合 · 通信重叠 · 权重和缓存</p>
+<p>硬件实现已接近立方矩阵乘峰值，继续提速需要亚立方算法；但直接把亚立方库接进 LLM 会因量化误差、无法融合、通信暴露而吃掉算法收益。SubCubic-LLM 给出四件套：面向更小量化类型的误差补偿量化（压低亚立方相对立方的数值误差）、把亚立方矩阵乘与后续非线性/量化融合、让亚立方矩阵乘与通信重叠、缓存权重之和并交由 KV cache 管理。在三个 LLM、H200 上：相对 PyTorch FSDP 训练时间最多 −12%；相对 vLLM prefill P90 延迟最多 −28%、decode 最多 −10%，基准精度下降可忽略。代价：以上为摘要口径，逐模型规模与误差分解需读正文；亚立方算法的分块效率与数值稳定性仍是工程门槛。</p>
+<p class="kan"><strong>Insight</strong>：当硬件余量见底，算法复杂度成了系统性省钱的少数方向之一；这篇把「数值误差—融合—通信—缓存」四道拦路虎一并处理才拿到两位数训练收益，说明亚立方 matmul 的落地难点不在库本身，而在与训练/推理栈的全链路协同。</p>
+<h2 id="10-28nm-触觉-控制处理器把灵巧手闭环反应做到-4-6-ms、1-4-mJ-圈，能效是旗舰-AI-MCU-的-62×">10. 28nm 触觉-控制处理器把灵巧手闭环反应做到 4.6 ms、1.4 mJ/圈，能效是旗舰 AI MCU 的 62×</h2>
+<p class="meta-row"><strong>来源</strong>：arXiv 2612.40755 · 2026-12-24（<a target="_blank" rel="noopener" href="http://cs.AR">cs.AR</a>，cross-list <a target="_blank" rel="noopener" href="http://cs.RO">cs.RO</a>）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2612.40755">https://arxiv.org/abs/2612.40755</a></p>
+<p class="meta-row"><strong>方向</strong>：智驾 / 具身 · 端侧硬件（触觉 SoC）</p>
+<p class="meta-row"><strong>关键概念</strong>：触觉-控制处理器 · 28nm · morphology-aware pruning · streaming-to-sparse dataflow · QP 力控 · 1 kHz 接触监测</p>
+<p>灵巧手触觉闭环要 1 kHz 接触监测加毫秒级反应，通用 AI MCU 的延迟与能耗撑不住多指阵列。这颗 28nm 处理器同时支持视觉与 taxel 阵列输入：形态感知剪枝砍掉 1 kHz 接触监测里的无效计算；可重构 streaming-to-sparse 数据流把片上缓冲减少 3.3×；基于二次规划（QP）的力控延迟随规模线性增长。原型在 0.9 V / 520 MHz 下做到 4.6 ms、1.4 mJ 从触觉到控制的闭环反应，能效比旗舰 AI MCU 高 62×。代价：单芯片学术原型，未给出多指并发扩展与量产指标。</p>
+<p class="kan"><strong>Insight</strong>：具身端侧瓶颈正从「模型跑多快」转向「传感器到执行器这段环路耗多少能量」；把触觉预处理、稀疏数据流与力控放进专用硅片，是机器人/车端 SoC 上 AI Infra 的另一条边，也提醒做具身推理的团队——端到端延迟预算里传感器前端常是没被计入的大头。</p>
+<hr>
+<h2 class="section-head" id="加刊-·-PyTorch-Megatron-训练加速">加刊 · PyTorch / Megatron 训练加速</h2>
+<p><strong>加刊理由</strong>：基础 10 条之外，PyTorch / Megatron 生态当日够格且机制互不重叠的三条训练加速：torchtitan #5315（GraphTrainer 跟踪紧凑 DeepEP + launch/wait 拆分做前向 dispatch / 反向 combine 重叠）、NeMo-RL #5900（RL 采样 top_k+top_p 的 O(K) 快路径）、Megatron-LM #10926（缓存 top-k KL 蒸馏的分块归一化省学生 softmax 峰值）。三条分属 MoE 通信重叠编译 pass、RL 采样算法、蒸馏显存，与正文 PyTorch #211254（Inductor 编译期）及 Megatron #10934 / #10924（offload 保存内存、RL logprob 内核）均不重叠；加刊 3 条，不凑满 5。</p>
+<h2 id="11-torchtitan-让-GraphTrainer-能跟踪紧凑-DeepEP-并把前向-dispatch、反向-combine-重叠进空闲窗口：反向步时-−3-69-、吞吐-3-82-，逐位一致">11. torchtitan 让 GraphTrainer 能跟踪紧凑 DeepEP 并把前向 dispatch、反向 combine 重叠进空闲窗口：反向步时 −3.69%、吞吐 +3.82%，逐位一致</h2>
+<p class="meta-row"><strong>来源</strong>：pytorch/torchtitan #5315 · 2026-12-27 更新（open，10 commits）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/pytorch/torchtitan/pull/5315">https://github.com/pytorch/torchtitan/pull/5315</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · PyTorch（GraphTrainer · DeepEP 通信重叠）</p>
+<p class="meta-row"><strong>关键概念</strong>：GraphTrainer · DeepEP · FX graph pass · launch/wait 拆分 · grouped_mm · MoE 通信重叠</p>
+<p>紧凑 DeepEP 训练路径此前无法被 GraphTrainer 端到端跟踪（<code>deepep::</code> 算子缺 fake kernel、反向直接调 DeepEP、combine 依赖 eager 专用 <code>sync_combine</code>），且 eager 顺序把 forward dispatch 同步放在 shared experts 之前、反向把专家 wgrad（两次 grouped_mm）放在同步 <code>dispatch_bwd</code> 之前，通信期间计算空等。PR 补全 fake kernel 与有序 effect，把 dispatch / dispatch_bwd 按 DeepEP 2.5 <code>defer_epilogue</code> 拆成 <code>launch_*</code> / <code>wait_*</code>，新增两个默认关闭的 FX pass（<code>deepep_dispatch_overlap</code>、<code>deepep_backward_overlap</code>）把 shared experts 塞进 forward 窗口、把 wgrad 塞进 backward 窗口，并强制 <code>inductor_compilation=&quot;regional&quot;</code>。8×H200 原生 DeepSeek-V3 16B（64 路由专家 top-6、2 共享、26 MoE 层、EP8/FSDP8、BF16）：forward 879.949 → 869.368 ms（−1.20%，其中调度贡献 −1.45%，峰值 reserved +0.566 GiB）；backward p50 790.092 → 760.934 ms（−3.69%）、平均 793.882 → 764.655 ms，全局 tok/s 82,551 → 85,707（+3.82%），峰值 allocated 38,787 → 39,594 MiB（+806 MiB）；50 个计时步逐位一致；Kineto 审计 26/26 个 MoE 反向窗口把全部 52 次 <code>aten._grouped_mm</code> 排进 launch→wait，0 次 host sync，设备级 <code>grouped_mm</code>/<code>combine_impl</code> 重叠 19.37%。代价：两个 pass 默认关、必须 regional Inductor；只测单机 8 卡且前反向分别消融，多节点 EP、TP&gt;1、FP8 dispatch、CUDA Graph 未验证。</p>
+<p class="kan"><strong>Insight</strong>：MoE 训练里通信和计算撞车往往不是通信太多，而是发射顺序把独立计算放错了位置；把 launch/wait 拆开让 FX pass 在编译期重排，比整图 CUDA Graph 更可组合，代价是给自己的自定义算子补 fake kernel——这也是 GraphTrainer 走向可用的必修课。</p>
+<h2 id="12-NeMo-RL-给-top-k-top-p-采样加-O-K-快路径：fp32-全排序-25-99-→-4-78-ms（5-43×），峰值显存-−47">12. NeMo-RL 给 top_k + top_p 采样加 O(K) 快路径：fp32 全排序 25.99 → 4.78 ms（5.43×），峰值显存 −47%</h2>
+<p class="meta-row"><strong>来源</strong>：NVIDIA-NeMo/RL #5900 · 2026-12-27 更新（open，1 commit）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA-NeMo/RL/pull/5900">https://github.com/NVIDIA-NeMo/RL/pull/5900</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · RL（NeMo-RL · logits 采样）</p>
+<p class="meta-row"><strong>关键概念</strong>：top-k / top-p 采样 · O(K) 快路径 · torch.topk · 边界平局回退 · 逐位一致 · RL rollout</p>
+<p><code>_apply_top_k_top_p_fn</code> 只要 <code>top_p &lt; 1.0</code> 就对整个 <code>[chunk, vocab]</code> 排序再 softmax + cumsum + scatter，而 <code>top_k=20</code>、词表 15–24 万时绝大多数计算是白做。PR 在 <code>0 &lt; top_k &lt; vocab</code> 时先用一次 <code>torch.topk</code> 取 <code>top_k+1</code> 个 logits 探测边界平局与 NaN：无平局的行只在 top_k 候选里按 <code>stable=True</code> 升序排并做 softmax/cumsum，再 scatter 回去；有平局或 NaN 的行回退全文排序，与旧实现逐位一致（FP32/BF16/FP16，rtol=atol=0，含 autograd 掩码）。B200 微基准（chunk 256、top_k=20、top_p=0.95，5 warmup/20 timed）：(1,1024,248320) fp32 25.99 → 4.78 ms（5.43×）、峰值显存 3459 → 1819 MB（−47%）；同形状 bf16 17.55 → 15.14 ms（1.16×）、(1,2048,248320) bf16 35.07 → 30.57 ms（1.15×）、(1,1024,152064) bf16 10.83 → 9.39 ms（1.15×），显存 −9~−14%。代价：open；增益集中在 fp32（<code>get_next_token_logprobs_from_logits</code> 会先把 logits 转 fp32，直接命中 5.43× 路径），bf16 只约 1.15×；2 个 CUDA 单测需真卡（CPU 主机跳过）。</p>
+<p class="kan"><strong>Insight</strong>：RL rollout 的 logits 处理是每步都跑却常被忽略的固定开销；把全词表排序换成 top-K 快路径并守住平局/逐位契约，对长词表、高并发采样的 RL 训练是低风险收益，也提醒做采样器时别把&quot;精确排序&quot;当成不可动的地基。</p>
+<h2 id="13-Megatron-LM-把缓存-top-k-KL-蒸馏的学生-softmax-按序列分块：A800-上-20-480-token-从-OOM-到-54-5-GiB，16K-峰值-−33">13. Megatron-LM 把缓存 top-k KL 蒸馏的学生 softmax 按序列分块：A800 上 20,480 token 从 OOM 到 54.5 GiB，16K 峰值 −33%</h2>
+<p class="meta-row"><strong>来源</strong>：NVIDIA/Megatron-LM #10926 · 2026-12-27 更新（open，1 commit）</p>
+<p class="meta-row"><strong>原文</strong>：<a target="_blank" rel="noopener" href="https://github.com/NVIDIA/Megatron-LM/pull/10926">https://github.com/NVIDIA/Megatron-LM/pull/10926</a></p>
+<p class="meta-row"><strong>方向</strong>：训练框架 · Megatron（蒸馏 · 学生峰值显存）</p>
+<p class="meta-row"><strong>关键概念</strong>：top-k KL 蒸馏 · 词表并行 · ghost gradient · 分块归一化 · autograd.Function · 峰值显存</p>
+<p>20,480 token × 151,936 词表下一个全量 fp32 张量就约 11.6 GiB；现有学生侧构造 dense log-prob 只为 gather 出 K 个值，反向还需保存 dense 指数，只限前向工作区也救不了被 autograd 留住的张量。PR 新写 autograd 函数：只保留原始 logits、索引与逐行统计量，选中的 logits 只做全局归一化，反向按块重建 dense 梯度并按词表序累加分散伴随以限制 ghost 梯度近似抵消时的舍入差，再叠加 TP sum 的伴随；CE 隔离、ghost token、mask 与缓存格式不变。单张 A800 80GB 一次完整 BF16 更新（K=64、ghost 开、0.1 CE + 0.9 KD）：Qwen2.5-0.5B 16,384 token 66.799 → 44.173 GiB、Qwen3-0.6B 70.262 → 47.633 GiB；20,480 token 两个基线都在 11.59 GiB 分配上 OOM，patched 分别 54.527 / 58.551 GiB 跑通；2×A800 TP1×DP2 8,192 token 每卡峰值 −11.02 GiB，中位步时 410.983 → 394.390 ms（Qwen2.5-0.5B）、613.714 → 597.508 ms（Qwen3-0.6B）；TP=2 4K 连续 5 步逐位一致。代价：open，未跑全量 CI；高阶导数路径需重搭可微配分和、可能更吃显存；输入 logits 与梯度仍随本地词表线性增长，省的是额外全尺寸 fp32 张量。</p>
+<p class="kan"><strong>Insight</strong>：在线/缓存 top-k KL 蒸馏的显存大头不在 logits 本身，而在&quot;为 gather 一个 K 维切片而保存的 dense 中间量&quot;；用自定义 autograd 把归一化限制到被选条目，是把长上下文蒸馏从 OOM 边缘拉回的直接手段，且对现有训练栈零侵入。</p>
+<hr>
+<h2 class="section-head" id="今日一句话">今日一句话</h2>
+<p>今天训练侧三笔（Megatron 保存峰值 −99.96%、RL logprob 10.15×、蒸馏 20K 从 OOM 到 54.5 GiB）加三笔加刊（torchtitan DeepEP 反向 −3.69%、NeMo-RL 采样 5.43×、Megatron 蒸馏分块）都在收「中间量」的账：编译期的重复哈希与祖先扫描、保存期的 FP32 全量副本、采样时的全词表排序、为取 K 个值留住的 dense 指数；而 PyTorch 8-PR 编译期栈把 AdamW 1200 参数编译从 618 s 压到 218 s 却不改一行运行期图；非 LLM 与推理侧则是默认后端（SGLang 扩散 NVFP4 端到端 −9%）、共享前缀（vLLM ROCm c512 +16.7–19.5%、FlashInfer 树状 4.7×）与专用硅片（28nm 触觉处理器 4.6 ms / 1.4 mJ、能效 62×）在要回本来就白付的冗余。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/infra-daily/" class="category-chain-item">infra-daily</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/AI-Infra/" class="print-no-link">#AI Infra</a>
+      
+        <a href="/tags/%E6%97%A5%E6%8A%A5/" class="print-no-link">#日报</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>AI Infra 日报 2026-12-27</div>
+      <div>https://schwarzfahrer666.github.io/2026/12/27/ai-infra-daily-2026-12-27/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>schwarZfahreR</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月27日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/26/ai-infra-daily-2026-12-26/" title="AI Infra 日报 2026-12-26">
+                        <span class="hidden-mobile">AI Infra 日报 2026-12-26</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+  <div id="valine"></div>
+  <script type="text/javascript">
+    Fluid.utils.loadComments('#valine', function() {
+      Fluid.utils.createScript('https://lib.baomitu.com/valine/1.5.1/Valine.min.js', function() {
+        var options = Object.assign(
+          {"appId":"zZD4dEz6UfSSKIFna0oqLh4D-gzGzoHsz","appKey":"lAoUB8QTCE6hxhyweLiMljPv","path":"window.location.pathname","placeholder":null,"avatar":"retro","meta":["nick","mail","link"],"requiredFields":[],"pageSize":10,"lang":"zh-CN","highlight":false,"recordIP":false,"serverURLs":"","emojiCDN":null,"emojiMaps":null,"enableQQ":false},
+          {
+            el: "#valine",
+            path: window.location.pathname
+          }
+        )
+        new Valine(options);
+        Fluid.utils.waitElementVisible('#valine .vcontent', () => {
+          var imgSelector = '#valine .vcontent img:not(.vemoji)';
+          Fluid.plugins.imageCaption(imgSelector);
+          Fluid.plugins.fancyBox(imgSelector);
+        })
+      });
+    });
+  </script>
+  <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="leancloud-site-pv-container" style="display: none">
+        总访问量 
+        <span id="leancloud-site-pv"></span>
+         次
+      </span>
+    
+    
+      <span id="leancloud-site-uv-container" style="display: none">
+        总访客数 
+        <span id="leancloud-site-uv"></span>
+         人
+      </span>
+    
+    
+
+  
+</div>
+
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/4.3.1/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script defer src="/js/leancloud.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
